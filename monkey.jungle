@@ -1,0 +1,16 @@
+project.manifest = manifest.xml
+
+base.sourcePath = source
+base.resourcePath = resources
+
+# Dial bitmaps and fonts are selected by screen size.
+# To support another watch, add its id to manifest.xml and one line here.
+# 416x416
+epix2.resourcePath = $(epix2.resourcePath);resources-416
+# 280x280, 64-color MIP
+fenix7x.resourcePath = $(fenix7x.resourcePath);resources-280
+
+# Artwork for these sizes is included, but the watches are untested and not in manifest.xml yet:
+# epix2pro42mm.resourcePath = $(epix2pro42mm.resourcePath);resources-390
+# epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-416
+# epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-454

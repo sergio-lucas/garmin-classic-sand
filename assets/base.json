@@ -1,0 +1,91 @@
+{
+  "id": "base",
+  "abstract": true,
+  "name": "Base",
+  "build": { "supersample": 4, "seed": 20260, "sizes": [416, 390, 454, 280] },
+  "dial": {
+    "base": "#D8D0C4",
+    "highlight": "#FFF6E6",
+    "shadow": "#5A4C3A",
+    "accent": "#A23C18",
+    "finish": "brushed",
+    "textureIntensity": 0.15,
+    "sunburstIntensity": 0.17,
+    "vignette": 0.42,
+    "majorMarkers": 12,
+    "minorMarkers": 48,
+    "minuteTrack": { "innerR": 0.901, "outerR": 0.976, "depth": 0.10 },
+    "chapterRing": { "radiusR": 0.896, "widthR": 0.010, "color": "#FFF5D6" }
+  },
+  "markers": {
+    "border": "#302920",
+    "metal": "#E9D3AC",
+    "lume": "#FFF4DC",
+    "minorTick": "#302920",
+    "outerR": 0.880,
+    "styles": {
+      "applied": { "label": "Batons and numerals", "innerR": 0.755, "quarterInnerR": 0.8125, "widthR": 0.055, "pairGapR": 0.020, "numerals": [12, 9, 6] },
+      "baton":   { "label": "Long batons", "innerR": 0.640, "widthR": 0.056, "pairGapR": 0.020, "numerals": [] },
+      "slim":    { "label": "Slim batons", "innerR": 0.690, "widthR": 0.038, "pairGapR": 0.018, "numerals": [] }
+    }
+  },
+  "numerals": { "color": "#302920", "bevel": "#E9D3AC", "heightR": 0.172, "radiusR": 0.680, "weight": 700 },
+  "emblem": { "show": true, "color": "#302920", "label": "", "yR": -0.454, "widthR": 0.197 },
+  "date": {
+    "show": true, "xR": 0.685, "widthR": 0.221, "heightR": 0.150,
+    "frame": "#D9B889", "background": "#302920", "text": "#FFF4DC", "fontR": 0.070
+  },
+  "complication": { "yR": 0.312, "lineGapR": 0.086, "lineWidthR": 0.150, "lineColor": "#A23C18", "text": "#302920", "fontR": 0.084 },
+  "hands": {
+    "style": "faceted_sword",
+    "shade": "#302920",
+    "edge": "#FFF4DB",
+    "lume": "#FFF4DC",
+    "seconds": "#B24115",
+    "bevelR": 0.0095,
+    "lumeMarginR": 0.0150,
+    "hour": { "lengthR": 0.56, "widthR": 0.099 },
+    "minute": { "lengthR": 0.886, "widthR": 0.067 },
+    "second": { "lengthR": 0.89, "widthR": 0.0125, "tailR": 0.215, "weightR": 0.036, "weightHoleR": 0.015 }
+  },
+  "handStyles": {
+    "faceted_sword": { "label": "Faceted sword", "silhouette": "sword" },
+    "dark_sword": { "label": "Dark sword", "silhouette": "sword", "shade": "#1C1814", "edge": "#6A5F51" },
+    "champagne_dauphine": { "label": "Champagne dauphine", "silhouette": "dauphine", "shade": "#C49E68", "edge": "#FFF0D2" },
+    "ivory_pencil": { "label": "Ivory pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814" },
+    "graphite_pencil": { "label": "Graphite pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814", "lume": "#302920" }
+  },
+  "silhouettes": {
+    "sword": { "tailR": 0.052, "tail": 0.42, "neck": 0.50, "neckR": 0.05, "shoulder": 0.70, "lumeStart": 0.30 },
+    "dauphine": { "tailR": 0.052, "tail": 0.30, "neck": 1.0, "neckR": 0.02, "shoulder": 0.17, "lumeStart": 0.26 },
+    "pencil": { "tailR": 0.048, "tail": 0.40, "neck": 1.0, "neckR": 0.144, "tipR": 0.082, "lumeStartR": 0.175 }
+  },
+  "cap": { "radiusR": 0.070, "ring": "#1B1612", "bevel": "#D9B889", "inner": "#302920", "center": "#A23C18" },
+  "lighting": {
+    "direction": 315,
+    "contrast": 0.78,
+    "shadowOffsetX": 3,
+    "shadowOffsetY": 4,
+    "shadowColor": "#1A0F04",
+    "shadowOpacity": 0.34,
+    "heights": { "hour": 0.85, "minute": 1.25, "second": 1.4 }
+  },
+  "aod": {
+    "background": "#000000",
+    "foreground": "#B69B74",
+    "majorMarkers": 12,
+    "markerInnerR": 0.760,
+    "twelveInnerR": 0.700,
+    "markerOuterR": 0.862,
+    "markerWidthR": 0.0195,
+    "shiftR": 0.0135,
+    "handGapR": 0.016,
+    "handInnerR": 0.15
+  },
+  "options": {
+    "secondsColors": { "Theme default": null, "Copper orange": "#B24115", "Signal red": "#C4161C", "Champagne": "#D9B889", "Ivory": "#FFF4DC", "Steel blue": "#2F6E9E" },
+    "lumeColors": { "Theme default": null, "Ivory": "#FFF4DC", "Vintage cream": "#EFD9A0", "Mint green": "#CFF3D2", "Ice blue": "#CDEBFA" },
+    "aodColors": { "Theme default": null, "Champagne": "#B69B74", "Soft grey": "#9A9A9A", "Copper": "#B8683F", "Steel blue": "#7E9DB3" },
+    "aodBrightness": { "Low": 50, "Medium": 75, "High": 100 }
+  }
+}

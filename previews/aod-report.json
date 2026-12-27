@@ -1,0 +1,53 @@
+{
+  "note": "Measured in the Node preview runtime, not on a watch. Lit means any pixel that is not pure black.",
+  "results": {
+    "sand, sword hands": {
+      "minutesTested": 720,
+      "worstMinute": "4:08",
+      "maxLitPixels": 2708,
+      "maxCoverageOfPanel": 0.015648113905325445,
+      "maxCoverageOfRoundDisplay": 0.019923797424780537,
+      "meanCoverageOfRoundDisplay": 0.019550236441655586,
+      "maxRelativeLuminance": 0.0073714041380235325,
+      "longestRunMinutes": 3,
+      "pixelsByLongestRun": {
+        "1": 42864,
+        "2": 6056,
+        "3": 4471
+      },
+      "highestShareOfTimeLit": 0.5
+    },
+    "sand, dauphine hands": {
+      "minutesTested": 720,
+      "worstMinute": "4:52",
+      "maxLitPixels": 2275,
+      "maxCoverageOfPanel": 0.013146033653846154,
+      "maxCoverageOfRoundDisplay": 0.016738049904496205,
+      "meanCoverageOfRoundDisplay": 0.016451152780492154,
+      "maxRelativeLuminance": 0.005947550950298669,
+      "longestRunMinutes": 3,
+      "pixelsByLongestRun": {
+        "1": 30561,
+        "2": 3743,
+        "3": 3807
+      },
+      "highestShareOfTimeLit": 0.5
+    },
+    "atlantic, sword hands": {
+      "minutesTested": 720,
+      "worstMinute": "4:08",
+      "maxLitPixels": 2708,
+      "maxCoverageOfPanel": 0.015648113905325445,
+      "maxCoverageOfRoundDisplay": 0.019923797424780537,
+      "meanCoverageOfRoundDisplay": 0.019550236441655586,
+      "maxRelativeLuminance": 0.007093673008034759,
+      "longestRunMinutes": 3,
+      "pixelsByLongestRun": {
+        "1": 42864,
+        "2": 6056,
+        "3": 4471
+      },
+      "highestShareOfTimeLit": 0.5
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "atlantic",
+  "extends": "base",
+  "name": "Atlantic",
+  "order": 1,
+  "dial": {
+    "base": "#3F6E92",
+    "highlight": "#D3ECFB",
+    "shadow": "#081826",
+    "accent": "#E08A4A",
+    "sunburstIntensity": 0.24,
+    "chapterRing": { "color": "#C9D6DF" }
+  },
+  "markers": { "border": "#0E1C28", "metal": "#DCE6EC", "lume": "#F3FAFF", "minorTick": "#DCE8F0" },
+  "numerals": { "color": "#EAF2F7", "bevel": "#0E1C28" },
+  "emblem": { "label": "ATLANTIC", "color": "#EAF2F7" },
+  "date": { "frame": "#C9D6DF", "background": "#0E1C28", "text": "#F3FAFF" },
+  "complication": { "lineColor": "#E08A4A", "text": "#F3FAFF" },
+  "hands": { "shade": "#1A2A38", "edge": "#F4FAFF", "lume": "#F3FAFF", "seconds": "#E8894A" },
+  "cap": { "ring": "#0A141D", "bevel": "#C9D6DF", "inner": "#1A2A38", "center": "#E8894A" },
+  "lighting": { "shadowColor": "#02090F", "shadowOpacity": 0.42 },
+  "aod": { "foreground": "#7E9DB3" }
+}

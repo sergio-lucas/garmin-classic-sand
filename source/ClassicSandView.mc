@@ -1,0 +1,63 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+//! Connects the system's watch face callbacks to the engine.
+class ClassicSandView extends WatchUi.WatchFace {
+    private var _engine as WatchFaceEngine;
+
+    function initialize() {
+        WatchFace.initialize();
+        _engine = new WatchFaceEngine();
+    }
+
+    function onLayout(dc as Graphics.Dc) as Void {
+        _engine.layout(dc);
+    }
+
+    function onShow() as Void {
+        _engine.invalidate();
+    }
+
+    //! Every second when awake, once a minute when asleep.
+    function onUpdate(dc as Graphics.Dc) as Void {
+        _engine.draw(dc);
+    }
+
+    //! Every second when asleep, on MIP watches only. AMOLED watches never call this.
+    function onPartialUpdate(dc as Graphics.Dc) as Void {
+        _engine.drawPartial(dc);
+    }
+
+    function onEnterSleep() as Void {
+        _engine.setAsleep(true);
+        WatchUi.requestUpdate();
+    }
+
+    function onExitSleep() as Void {
+        _engine.setAsleep(false);
+        WatchUi.requestUpdate();
+    }
+
+    function reloadSettings() as Void {
+        _engine.reload();
+    }
+
+    function onPowerBudgetExceeded() as Void {
+        _engine.disablePartialUpdates();
+    }
+}
+
+//! Stops partial updates when the system says they use too much power.
+class ClassicSandDelegate extends WatchUi.WatchFaceDelegate {
+    private var _view as ClassicSandView;
+
+    function initialize(view as ClassicSandView) {
+        WatchFaceDelegate.initialize();
+        _view = view;
+    }
+
+    function onPowerBudgetExceeded(powerInfo as WatchUi.WatchFacePowerInfo) as Void {
+        _view.onPowerBudgetExceeded();
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "sand",
+  "extends": "base",
+  "name": "Sand",
+  "order": 0,
+  "dial": {
+    "base": "#E4CCA4",
+    "accent": "#A23C18",
+    "finish": "brushed",
+    "textureIntensity": 0.15,
+    "majorMarkers": 12,
+    "minorMarkers": 48
+  },
+  "emblem": { "label": "SAND" },
+  "hands": {
+    "style": "faceted_sword",
+    "shade": "#302920",
+    "edge": "#FFF4DB",
+    "lume": "#FFF4DC",
+    "seconds": "#B24115",
+    "hour": { "lengthR": 0.56, "widthR": 0.099 },
+    "minute": { "lengthR": 0.886, "widthR": 0.067 }
+  },
+  "lighting": { "direction": 315, "shadowOffsetX": 3, "shadowOffsetY": 4 },
+  "aod": { "background": "#000000", "foreground": "#B69B74", "majorMarkers": 12 }
+}

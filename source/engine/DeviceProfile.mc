@@ -1,0 +1,39 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+//! What the current watch can do, measured once at layout time.
+class DeviceProfile {
+    var width as Number;
+    var height as Number;
+    var cx as Float;
+    var cy as Float;
+    var radius as Float;
+    //! True on AMOLED watches that limit always-on drawing.
+    var burnInProtection as Boolean = false;
+    //! True on MIP watches that call onPartialUpdate().
+    var partialUpdates as Boolean = false;
+
+    function initialize(dc as Graphics.Dc) {
+        width = dc.getWidth();
+        height = dc.getHeight();
+        cx = width / 2.0;
+        cy = height / 2.0;
+        radius = (width < height ? width : height) / 2.0;
+
+        var device = System.getDeviceSettings();
+        if (device has :requiresBurnInProtection) {
+            burnInProtection = device.requiresBurnInProtection;
+        }
+        partialUpdates = !burnInProtection && (WatchUi.WatchFace has :onPartialUpdate);
+        // Avoid translucent shadow passes on limited-palette displays.
+        Paint.alphaSupported = !partialUpdates && (Graphics.Dc has :setFill) && (Graphics.Dc has :setStroke);
+    }
+
+    function smooth(dc as Graphics.Dc) as Void {
+        if (dc has :setAntiAlias) {
+            dc.setAntiAlias(true);
+        }
+    }
+}
