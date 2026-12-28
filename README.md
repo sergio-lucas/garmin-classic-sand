@@ -8,10 +8,10 @@ An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, and fēnix 7X
 
 | Check | Status |
 |---|---|
-| Automated tests (`npm test`, 74 tests) | **Passed**, in Node |
+| Automated tests (`npm test`, 73 tests) | **Passed**, in Node |
 | Monkey C source runs and draws correctly | **Passed**, in this project's own Node runtime |
 | Always-on display, all 720 minutes | **Passed**, in the same runtime. See `previews/aod-report.json` |
-| Compilation with Garmin's `monkeyc` | Passed for epix2 and fenix7x with SDK 9.3.1 |
+| Compilation with Garmin's `monkeyc` | Passed for epix2, epix2pro47mm and fenix7x with SDK 9.3.1 |
 | Garmin simulator | Checked fēnix 7X and epix Gen 2, including epix Always-Active, before the dial redesign shown in `previews/before-after.png`. After it: starting, the on-watch settings and saving, see below. Always-Active not repeated |
 | A real watch | **Not done** |
 
@@ -63,15 +63,14 @@ Two phases swap every minute. Markers move sideways by more than their width. Ea
 
 Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, logo or status row above the center, battery/steps/hidden below it, data color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
 
-On the watch, the system's watch face menu opens the same list. Each row opens full-screen previews drawn by the face's own code. UP/DOWN or a vertical swipe changes the option, START or a tap saves it, BACK leaves without saving.
+On the watch, the system's watch face menu opens the same list. Each row opens a full-screen preview drawn by the face's own code. UP/DOWN or a vertical swipe changes the option in place: only the part being set changes, the rest of the face stands still, and an arc on the left shows the position. It is one screen on purpose, because the system's `ViewLoop` slides the whole face. START or a tap saves it, BACK leaves without saving.
 
 | Level | Used when | Tested |
 |---|---|---|
 | 1. Garmin's watch face editor | The build includes `source-editor`, and the watch returns a `WatchFaceConfig` | Compiled with the epix Pro 47 mm profile; logic tested in Node. **Never seen in the editor**: the simulator needs a device such as `fenix847mm`, which is not in the manifest or installed |
-| 2. Menu and `ViewLoop` | `WatchUi has :ViewLoop` | Garmin simulator, epix Pro 47 mm (API 5.2) |
-| 3. Menu and `switchToView()` | No `ViewLoop` in the firmware | Garmin simulator, epix2 and fenix7x (their profiles have API 4.1.2) |
+| 2. Menu and preview | Everywhere else | Tested in Node. Opening, saving and leaving were checked in the Garmin simulator with the earlier, sliding previews; the preview in place **was not** |
 
-The watch decides at run time, so epix2 and fenix7x move from level 3 to level 2 when their firmware has `ViewLoop`. Without `getSettingsView()`, only the phone settings remain.
+Without `getSettingsView()`, only the phone settings remain.
 
 `Config` is the only source of values, in this order: Garmin's editor for what it covers (theme and hands as one style, lower display, data color, seconds hand color), then the stored properties, then the default. A phone change is copied into the editor's active configuration, so the latest change wins. **Status row.** "Upper display" can replace the logo with the battery, its percentage and, only while active, the do-not-disturb and alarm icons (`previews/status-row.png`). The battery fills with the charge. Icons and digits always share one color: the theme's, or "Data color". The values are read once a minute and whenever the face is shown again. The lower display draws the battery with the same `BatteryReadout`, so both look alike; steps have their own icon, and one accent line sits below the value. The dial images still contain the logo; a small piece of plain dial (`plate_*.png`) covers it. The icons are the SVG files in `assets/icons`, built into `IconFont`.
 
@@ -96,7 +95,7 @@ source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey 
 | `Geometry` | Polygon rotation and color helpers |
 | `DeviceProfile` | Screen size and abilities of the watch |
 | `Config`, `FaceConfig` (`source/config`) | Reads, validates and stores settings; one set of values for drawing |
-| `SettingsMenu`, `OptionPages`, `PreviewNavigation` (`source/settings`) | On-watch menu and previews |
+| `SettingsMenu`, `OptionPages` (`source/settings`) | On-watch menu and previews |
 | `NativeEditor` (`source-editor`, empty version in `source-basic`) | Garmin's watch face editor |
 | `Theme` | The values a theme provides |
 

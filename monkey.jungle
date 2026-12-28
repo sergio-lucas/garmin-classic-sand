@@ -3,22 +3,19 @@ project.manifest = manifest.xml
 # source-basic has an empty NativeEditor; watches with Garmin's watch face editor use source-editor instead.
 base.sourcePath = source;source-basic
 base.resourcePath = resources
-base.excludeAnnotations = noViewLoop
 
 # Dial bitmaps and fonts are selected by screen size.
 # To support another watch, add its id to manifest.xml and one line here.
 # 416x416
 epix2.resourcePath = $(epix2.resourcePath);resources-416
+epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-416
 # 280x280, 64-color MIP
 fenix7x.resourcePath = $(fenix7x.resourcePath);resources-280
 
 # Watches with Garmin's watch face editor (API 5.1.0) need both folders, for example:
 # fenix847mm.sourcePath = source;source-editor
 # fenix847mm.resourcePath = $(fenix847mm.resourcePath);resources-454;resources-editor
-# Watches that never had ViewLoop (below API 3.4.0) leave its code out:
-# fenix5plus.excludeAnnotations = viewLoop
 
 # Artwork for these sizes is included, but the watches are untested and not in manifest.xml yet:
 # epix2pro42mm.resourcePath = $(epix2pro42mm.resourcePath);resources-390
-# epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-416
 # epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-454

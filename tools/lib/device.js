@@ -72,6 +72,7 @@ function makeDcClass({ alpha, setColorResets, stats }) {
     getTextWidthInPixels(text, font) { if (font.kind === 'font') return [...text].reduce((s, ch) => s + (font.chars.get(ch) || fail(`"${ch}" is not in the font`)).xadvance, 0); this.ctx.font = `${font.px}px sans-serif`; return Math.ceil(this.ctx.measureText(text).width); }
     fillRectangle(x, y, w, h) { this.filled = true; this.paint((c) => { c.fillStyle = this.css(this.fill); c.fillRect(+x, +y, +w, +h); }); }
     drawCircle(x, y, r) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, 0, Math.PI * 2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
+    drawArc(x, y, r, direction, from, to) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, -Math.trunc(+from) * Math.PI / 180, -Math.trunc(+to) * Math.PI / 180, direction === 0); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawBitmap(x, y, b) { if (!b || !b.image) fail('drawBitmap: not a bitmap'); this.paint((c) => c.drawImage(b.image, +x, +y)); }
     drawText(x, y, font, text, just) {
       // Garmin's simulator (epix 2) showed solid blocks for text drawn this way, so do not allow it
@@ -92,8 +93,8 @@ function makeDcClass({ alpha, setColorResets, stats }) {
   return Dc;
 }
 
-/** Menus, the view stack and ViewLoop, with the behavior described in Garmin's documentation. */
-function userInterface(views, stats, empty, viewLoop) {
+/** Menus and the view stack, with the behavior described in Garmin's documentation. */
+function userInterface(views, stats, empty) {
   class MenuItem { constructor(label, sub, id, options) { Object.assign(this, { label, sub, id, options }); } getId() { return this.id; } setSubLabel(s) { this.sub = s; return null; } }
   class Menu2 {
     initialize(o) { this.title = o.title; this.items = []; return null; }
@@ -102,26 +103,15 @@ function userInterface(views, stats, empty, viewLoop) {
     getItem(i) { return this.items[i] || null; }
   }
   const Behavior = empty(['initialize', 'onSelect', 'onBack', 'onNextPage', 'onPreviousPage']);
-  class ViewLoop {
-    constructor(factory, o) { this.factory = factory; this.wrap = o.wrap; this.page = o.page; this.load(); }
-    load() { [this.view, this.delegate] = this.factory.getView(this.page); }
-    move(d) { const n = this.factory.getSize(), p = this.page + d; if (!this.wrap && (p < 0 || p >= n)) return; this.page = (p + n) % n; this.load(); }
-  }
-  const top = () => { const t = views.at(-1); return t && t.view instanceof ViewLoop ? { loop: t.view, view: t.view.view, delegate: t.view.delegate } : t; };
+  const top = () => views.at(-1);
   const ui = {
     View: empty(['initialize', 'onUpdate']), Menu2, MenuItem, Menu2InputDelegate: empty(['initialize', 'onSelect']), BehaviorDelegate: Behavior,
-    ViewLoopFactory: empty(['initialize']), ViewLoopDelegate: class { constructor(loop) { this.loop = loop; } }, Drawable: class { initialize(o) { Object.assign(this, o); return null; } draw() { return null; } },
+    Drawable: class { initialize(o) { Object.assign(this, o); return null; } draw() { return null; } },
     SLIDE_LEFT: 1, SLIDE_RIGHT: 2, SLIDE_UP: 3, SLIDE_DOWN: 4,
     pushView: (view, delegate) => { views.push({ view, delegate }); return null; },
-    switchToView: (view, delegate) => { views[views.length - 1] = { view, delegate }; return null; },
     popView: () => { views.pop(); return null; },
   };
-  if (viewLoop) ui.ViewLoop = ViewLoop;
-  const press = (key) => {
-    const t = top(), page = { next: 1, previous: -1 }[key];
-    if (page && t.loop) t.loop.move(page);
-    else t.delegate[{ next: 'onNextPage', previous: 'onPreviousPage', select: 'onSelect', back: 'onBack' }[key]]();
-  };
+  const press = (key) => top().delegate[{ next: 'onNextPage', previous: 'onPreviousPage', select: 'onSelect', back: 'onBack' }[key]]();
   Object.defineProperties(ui, { press: { value: press }, top: { value: top } });
   return ui;
 }
@@ -129,10 +119,10 @@ function userInterface(views, stats, empty, viewLoop) {
 /**
  * Create a simulated watch running the project's Monkey C source.
  * state: { hour, min, sec, day, battery, steps, dnd, alarms }. amoled: false simulates a MIP watch.
- * viewLoop: the firmware has WatchUi.ViewLoop. editor: build with source-editor and give the watch
+ * editor: build with source-editor and give the watch
  * Garmin's watch face editor; pass its active configuration, or null for "none yet".
  */
-async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, viewLoop = true, editor, start = null, settingsOnly = false } = {}) {
+async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false } = {}) {
   const { rez, properties } = await loadResources(device);
   const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, dnd: false, alarms: 0, ...state };
   const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [] };
@@ -143,7 +133,7 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
   const WatchFace = empty(['initialize', 'onLayout', 'onShow', 'onHide', 'onUpdate', 'onPartialUpdate', 'onEnterSleep', 'onExitSleep']);
   class BufferedBitmap { constructor(o) { this.image = createCanvas(o.width, o.height); this.dc = new Dc(this.image); } getDc() { return this.dc; } getWidth() { return this.image.width; } getHeight() { return this.image.height; } }
   const views = []; // the system's view stack: { view, delegate }
-  const ui = userInterface(views, stats, empty, viewLoop);
+  const ui = userInterface(views, stats, empty);
   const toybox = {
     Lang: Object.fromEntries(LANG.map((n) => [n, { langType: n }])),
     Math: { PI: new Flt(Math.PI, true), sin: (v) => new Flt(Math.sin(+v), !!v.dbl), cos: (v) => new Flt(Math.cos(+v), !!v.dbl) },
@@ -159,7 +149,7 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
       loadResource: (r) => { stats.loads++; return !r ? fail('loadResource: no such resource') : r.kind === 'bitmap' ? new Bitmap(r) : r.kind === 'font' ? r : r.text; },
     },
     Graphics: {
-      Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_LEFT: 2, TEXT_JUSTIFY_VCENTER: 4, BufferedBitmap,
+      Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_LEFT: 2, TEXT_JUSTIFY_VCENTER: 4, ARC_COUNTER_CLOCKWISE: 0, ARC_CLOCKWISE: 1, BufferedBitmap,
       createBufferedBitmap: (o) => ({ get: () => new BufferedBitmap(o) }),
     },
     System: {
@@ -181,7 +171,7 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     };
   }
   const files = [...walk(path.join(ROOT, 'source')), ...walk(path.join(ROOT, editor === undefined ? 'source-basic' : 'source-editor'))];
-  const program = load(ROOT, toybox, rez, files, ['noViewLoop']);
+  const program = load(ROOT, toybox, rez, files);
   const app = new program.globals.ClassicSandApp();
   app.onStart(start);
   const [view, delegate] = settingsOnly ? [] : app.getInitialView();

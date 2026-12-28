@@ -1,0 +1,33 @@
+Classic Sand is an analog watch face with the look of a real dial: a sunburst finish, applied hour markers, faceted hands with soft shadows and a framed date window.
+
+TWO DIALS
+• Sand: warm champagne with dark numerals and rust-red accents
+• Atlantic: steel blue with silver numerals and orange accents
+
+MAKE IT YOURS
+• Hour markers: batons with numerals, long batons or slim batons
+• Hands: faceted sword, dark sword, champagne dauphine, ivory pencil or graphite pencil
+• Luminous insert color
+• Seconds hand on or off, with a choice of colors
+• Color of the battery, steps and status icons
+
+USEFUL AT A GLANCE
+• Date at 3 o'clock
+• Battery or steps in the lower half of the dial, or nothing at all
+• Optional status row in place of the logo: battery level, plus Do Not Disturb and alarm icons that appear only while they are on
+• The battery icon fills and empties with the actual charge
+
+ALWAYS-ON DISPLAY (AMOLED)
+• A minimal black version with hands and hour markers
+• Choice of color and brightness
+• The picture shifts every minute to help protect the screen from burn-in
+
+HOW TO CHANGE THE SETTINGS
+On the watch: open the watch face menu and customize Classic Sand. You see each option on the dial before you save it.
+On the phone: open Classic Sand in the Connect IQ app and go to its settings.
+
+GOOD TO KNOW
+• On watches with a 64-color MIP display the dial uses simplified, high-contrast colors, so it looks different from the AMOLED pictures shown here.
+• No special permissions are needed.
+
+Found a problem or have an idea? Please send a message through "Contact Developer" and mention your watch model.

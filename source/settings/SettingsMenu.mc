@@ -49,6 +49,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
-        PreviewNavigation.open(new OptionPages(item.getId() as Number, _menu, _engine));
+        var pages = new OptionPages(item.getId() as Number, _menu, _engine);
+        WatchUi.pushView(new OptionView(pages), new OptionDelegate(pages), WatchUi.SLIDE_LEFT);
     }
 }

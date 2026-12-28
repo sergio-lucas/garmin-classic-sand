@@ -1,5 +1,5 @@
 'use strict';
-// On-watch settings: menu, previews, both ways of paging, and Garmin's watch face editor.
+// On-watch settings: menu, previews and Garmin's watch face editor.
 // Runs the real Monkey C source against a stand-in for Garmin's API, not in Garmin's simulator.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -26,42 +26,75 @@ test('the menu lists every setting with its current value', async () => {
   assert.ok(!keys(mip, mip.openSettings()).some((k) => /^Aod/.test(k)), 'MIP watches have no Always-On Display');
 });
 
-for (const viewLoop of [true, false]) {
-  const name = viewLoop ? 'ViewLoop' : 'fallback without ViewLoop';
-  test(`${name}: opens on the current value, pages both ways and wraps`, async () => {
-    const w = await createWatch({ viewLoop, settings: { MarkerStyle: 1 } }); w.openSettings(); w.choose('MarkerStyle');
-    const first = w.preview(), seen = [first];
-    for (let i = 0; i < 2; i++) seen.push(w.press('next').preview());
-    assert.strictEqual(new Set(seen).size, 3);
-    assert.strictEqual(w.press('next').preview(), first);
-    assert.strictEqual(w.press('previous').preview(), seen[2]);
-    assert.strictEqual(w.views.length, 2, 'paging must not grow the view stack');
-  });
-  test(`${name}: BACK stores nothing and the face is unchanged`, async () => {
-    const w = await createWatch({ viewLoop }), before = face(w), store = { ...w.store };
-    w.openSettings(); w.choose('Theme'); w.preview(); w.press('next').preview(); w.press('back');
-    assert.strictEqual(w.views.length, 1);
-    assert.deepStrictEqual(w.store, store);
-    assert.ok(same(face(w), before));
-  });
-  test(`${name}: every option can be saved, shows in the menu and survives a restart`, async () => {
-    const w = await createWatch({ viewLoop }), S = w.program.globals.Settings;
-    for (let s = 0; s < S.COUNT - 1; s++) for (let i = 0; i < S.VALUES[s].length; i++) {
-      const key = S.KEYS[s], menu = w.openSettings(); w.choose(key);
-      const label = w.press('next').preview(); w.press('select');
-      assert.strictEqual(w.views.length, 1);
-      assert.strictEqual(menu.items[s].sub.text, label, key);
-      const again = await createWatch({ viewLoop, settings: { ...w.store } });
-      assert.ok(same(face(again), face(w)), `${key}: ${label}`);
-    }
-  });
-}
+/** Pixels that differ, without the option's name and the position arc drawn over a preview. */
+const changed = (a, b, size = 416) => {
+  const out = [], r = size / 2;
+  for (let i = 0; i < size * size; i++) {
+    const x = (i % size) - r, y = Math.floor(i / size) - r;
+    if ((y > r * 0.5 && y < r * 0.82 && Math.abs(x) < r * 0.9) || (x < -r * 0.7 && Math.hypot(x, y) > r * 0.9)) continue;
+    if ([0, 1, 2].some((c) => a[i * 4 + c] !== b[i * 4 + c])) out.push([x / r, y / r]);
+  }
+  return out;
+};
 
-test('a preview is the same picture as the saved face, apart from the label', async () => {
+test('previews open on the current value, move both ways and wrap, on one screen', async () => {
+  const w = await createWatch({ settings: { MarkerStyle: 1 } }); w.openSettings(); w.choose('MarkerStyle');
+  const screen = w.views[1].view, first = w.preview(), seen = [first], asked = w.stats.updatesRequested;
+  for (let i = 0; i < 2; i++) seen.push(w.press('next').preview());
+  assert.strictEqual(new Set(seen).size, 3);
+  assert.strictEqual(w.press('next').preview(), first);
+  assert.strictEqual(w.press('previous').preview(), seen[2]);
+  assert.strictEqual(w.stats.updatesRequested, asked + 4, 'each move asks for one redraw');
+  assert.strictEqual(w.views.length, 2); assert.strictEqual(w.views[1].view, screen, 'a new screen would slide the whole face');
+});
+test('only the part being set changes between options', async () => {
+  const parts = {
+    // The dial, numerals and date window stand still while the hands or their colors change
+    HandStyle: ([x, y]) => Math.hypot(x, y) < 0.93 && !(x > 0.55 && Math.abs(y) < 0.12) && !(Math.abs(x) < 0.15 && y < -0.55),
+    SecondsColor: ([x, y]) => Math.abs(x * Math.cos(33 * Math.PI / 30) + y * Math.sin(33 * Math.PI / 30)) < 0.07,
+    Complication: ([x, y]) => Math.abs(x) < 0.31 && y > 0.2 && y < 0.42,
+    UpperDisplay: ([x, y]) => Math.abs(x) < 0.4 && y > -0.55 && y < -0.28,
+  };
+  for (const [device, size, amoled] of [['epix2', 416, true], ['fenix7x', 280, false]]) for (const [key, inside] of Object.entries(parts)) {
+    const w = await createWatch({ device, size, amoled }); w.openSettings(); w.choose(key); w.preview();
+    let last = pixels(w), total = 0;
+    const options = w.program.globals.Settings.VALUES[w.program.globals.Settings.KEYS.indexOf(key)].length;
+    for (let i = 1; i < options; i++) {
+      w.press('next').preview(); const now = pixels(w), moved = changed(last, now, size); last = now; total += moved.length;
+      assert.deepStrictEqual(moved.filter((p) => !inside(p)).slice(0, 3), [], `${device} ${key} ${i}`);
+    }
+    assert.ok(total > 20, `${device} ${key}`);
+  }
+});
+test('the arc shows the position among the options', async () => {
+  const w = await createWatch(), arcs = []; w.openSettings(); w.dc.drawArc = (x, y, r, direction, from, to) => arcs.push([+from, +to]);
+  w.choose('HandStyle'); let last = -1;
+  for (let i = 0; i < 6; i++) { arcs.length = 0; w.preview(); const [track, thumb] = arcs; assert.ok(thumb[0] > last && thumb[0] >= track[0] && thumb[1] <= track[1]); last = thumb[0]; w.press('next'); }
+  w.press('back'); w.choose('RestoreDefaults'); arcs.length = 0; w.preview(); assert.strictEqual(arcs.length, 0, 'nothing to page through');
+});
+test('BACK stores nothing and the face is unchanged', async () => {
+  const w = await createWatch(), before = face(w), store = { ...w.store };
+  w.openSettings(); w.choose('Theme'); w.preview(); w.press('next').preview(); w.press('back');
+  assert.strictEqual(w.views.length, 1);
+  assert.deepStrictEqual(w.store, store);
+  assert.ok(same(face(w), before));
+});
+test('every option can be saved, shows in the menu and survives a restart', async () => {
+  const w = await createWatch(), S = w.program.globals.Settings;
+  for (let s = 0; s < S.COUNT - 1; s++) for (let i = 0; i < S.VALUES[s].length; i++) {
+    const key = S.KEYS[s], menu = w.openSettings(); w.choose(key);
+    const label = w.press('next').preview(); w.press('select');
+    assert.strictEqual(w.views.length, 1);
+    assert.strictEqual(menu.items[s].sub.text, label, key);
+    const again = await createWatch({ settings: { ...w.store } });
+    assert.ok(same(face(again), face(w)), `${key}: ${label}`);
+  }
+});
+
+test('a preview is the same picture as the saved face, apart from the name and the arc', async () => {
   const w = await createWatch(); w.openSettings(); w.choose('HandStyle'); w.press('next').preview();
-  const shown = pixels(w); w.press('select'); const saved = face(w);
-  let above = 0; for (let i = 0; i < 416 * 300 * 4; i++) if (shown[i] !== saved[i]) above++;
-  assert.strictEqual(above, 0);
+  const shown = pixels(w); w.press('select');
+  assert.strictEqual(changed(shown, face(w)).length, 0);
 });
 test('always-on settings preview the Always-On Display, then the face is awake again', async () => {
   const w = await createWatch(), before = face(w); w.openSettings(); w.choose('AodColor'); w.preview();
