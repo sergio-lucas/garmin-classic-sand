@@ -54,15 +54,18 @@ function fmt(v, spec) {
 const METHODS = {
   num: {
     toNumber: (v) => Math.trunc(+v) | 0, toFloat: (v) => new Flt(+v), toString: (v) => String(+v), format: (v, s) => fmt(v, s),
+    equals: (v, o) => typeName(v) === typeName(o) && +v === +o,
     abs: (v) => (isNum(v) ? Math.abs(v) : new Flt(Math.abs(v.v), v.dbl)),
   },
+  bool: { equals: (v, o) => v === o },
   str: { toNumber: (v) => (/^\s*-?\d+/.test(v) ? parseInt(v, 10) : null), length: (v) => v.length, toString: (v) => v },
   arr: { size: (v) => v.length, indexOf: (v, x) => v.findIndex((y) => bin('==', y, x)) },
 };
 function call(obj, name, args) {
   if (obj === null || obj === undefined) fail(`method "${name}" called on null`);
-  const table = numeric(obj) ? METHODS.num : typeof obj === 'string' ? METHODS.str : Array.isArray(obj) ? METHODS.arr : null;
+  const table = numeric(obj) ? METHODS.num : typeof obj === 'string' ? METHODS.str : typeof obj === 'boolean' ? METHODS.bool : Array.isArray(obj) ? METHODS.arr : null;
   if (table) return (Object.hasOwn(table, name) ? table[name] : fail(`${typeName(obj)}.${name}() is not known to the preview runtime`))(obj, ...args);
+  if (name === 'get' && Object.getPrototypeOf(obj) === Object.prototype && !('get' in obj)) return obj[args[0] instanceof Sym ? args[0].name : args[0]] ?? null; // Dictionary
   const f = obj[name];
   if (typeof f !== 'function') fail(`${typeName(obj)}.${name}() does not exist`);
   if (f.arity !== undefined && f.arity !== args.length) fail(`${name}() takes ${f.arity} arguments, got ${args.length}`);
@@ -97,17 +100,21 @@ const KNOWN = {
   Array: Array.isArray, Object: (v) => v !== null, Void: () => true, Dictionary: (v) => v !== null && typeof v === 'object',
 };
 const ALIASES = { ResourceId: 'object', FontType: 'object', BitmapType: 'object', BufferedBitmap: 'object', ClockTime: 'object', Dc: 'object', WatchFacePowerInfo: 'object', Point2D: 'array' };
+for (const n of ['MenuItem', 'SlideType', 'ClickEvent', 'Drawable', 'ComplicationDrawableRef', 'ComplicationRef', 'Settings', 'Color', 'Id', 'WatchFaceConfigType', 'Views', 'Delegates']) ALIASES[n] = 'object';
 
-function load(root, toybox, rez, files) {
+/** exclude: annotations to leave out, like excludeAnnotations in monkey.jungle. */
+function load(root, toybox, rez, files, exclude = []) {
   const sources = files || walk(path.join(root, 'source'));
   const asts = sources.map((f) => ({ file: path.relative(root, f), ast: parsers.monkeyc.parse(fs.readFileSync(f, 'utf8'), {}) }));
+  const excluded = (n) => exclude.some((a) => n.attrs?.attributes?.elements.some((e) => e.argument?.name === a));
+  for (const a of asts) a.ast.body = a.ast.body.filter((n) => !excluded(n));
   const globals = {}, classes = {}, modules = {}, used = new Set();
 
   for (const { ast } of asts) for (const n of ast.body) {
     if (n.type === 'ClassDeclaration') classes[n.id.name] = n;
     if (n.type === 'ModuleDeclaration') modules[n.id.name] = n;
   }
-  const items = (n) => (n.body ? n.body.body.map((e) => e.item || e) : []);
+  const items = (n) => (n.body ? n.body.body.map((e) => e.item || e).filter((e) => !excluded(e)) : []);
   const idName = (id) => (id.type === 'BinaryExpression' ? id.left.name : id.name);
   const members = (n) => {
     const out = new Set();
@@ -155,7 +162,7 @@ function load(root, toybox, rez, files) {
     const ident = (n, node) => {
       if (n === 'self' || n === 'me') return 'this';
       if (local(n)) return `v_${n}`;
-      if (own && own.has(n)) return `this.${n}`;
+      if (own && (own.has(n) || (cls.toyboxBase && n in cls.toyboxBase.prototype && !(n in Object.prototype)))) return `this.${n}`;
       if (modMembers && modMembers.has(n)) return `$g.${mod.id.name}.${n}`;
       if (classes[n] || modules[n]) return `$g.${n}`;
       if (n === 'Rez') return '$rez';
@@ -275,13 +282,15 @@ function load(root, toybox, rez, files) {
     for (const n of ast.body.filter((x) => x.type === 'ClassDeclaration')) {
       const sup = superName(n), Base = sup ? () => (classes[sup] ? globals[sup] : run(compile(file, fnWrap(n.superClass), null, null, imports))()) : () => Object;
       const base = Base();
+      Object.defineProperty(n, 'toyboxBase', { value: base, enumerable: false }); // inherited Toybox members
       const fields = [];
-      const C = { [n.id.name]: class extends base { constructor(...args) { super(); this.$fields(); const init = this.initialize; if (init.arity !== args.length) fail(`${n.id.name}() takes ${init.arity} arguments, got ${args.length}`); init.apply(this, args); } } }[n.id.name];
+      const C = { [n.id.name]: class extends base { constructor(...args) { super(); if (new.target.prototype !== C.prototype) return; this.$fields(); const init = this.initialize; if (init.arity !== args.length) fail(`${n.id.name}() takes ${init.arity} arguments, got ${args.length}`); init.apply(this, args); } } }[n.id.name];
       Object.defineProperty(C.prototype, '$fields', { value() { if (base.prototype.$fields) base.prototype.$fields.call(this); for (const [k, f] of fields) this[k] = f ? f.call(this) : null; } });
       for (const it of items(n)) {
         if (it.type === 'FunctionDeclaration') { const f = run(compile(file, it, n, null, imports), { $super: base }); f.arity = it.params ? it.params.length : 0; C.prototype[it.id.name] = f; }
         else if (it.type === 'VariableDeclaration') for (const d of it.declarations) {
           const spec = d.id.type === 'BinaryExpression' ? d.id.right : null;
+          if (it.attrs && it.attrs.access && it.attrs.access.includes('static')) C[idName(d.id)] = d.init ? run(compile(file, fnWrap(d.init), null, null, imports))() : null;
           fields.push([idName(d.id), d.init ? run(compile(file, fnWrap(spec ? { type: 'BinaryExpression', operator: 'as', left: d.init, right: spec } : d.init), n, null, imports)) : null]);
         } else fail(`${file}: class member ${it.type}`);
       }

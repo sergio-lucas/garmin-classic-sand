@@ -85,6 +85,7 @@
   "options": {
     "secondsColors": { "Theme default": null, "Copper orange": "#B24115", "Signal red": "#C4161C", "Champagne": "#D9B889", "Ivory": "#FFF4DC", "Steel blue": "#2F6E9E" },
     "lumeColors": { "Theme default": null, "Ivory": "#FFF4DC", "Vintage cream": "#EFD9A0", "Mint green": "#CFF3D2", "Ice blue": "#CDEBFA" },
+    "dataColors": { "Theme default": null, "Graphite": "#302920", "Ivory": "#FFF4DC", "Copper orange": "#B24115" },
     "aodColors": { "Theme default": null, "Champagne": "#B69B74", "Soft grey": "#9A9A9A", "Copper": "#B8683F", "Steel blue": "#7E9DB3" },
     "aodBrightness": { "Low": 50, "Medium": 75, "High": 100 }
   }

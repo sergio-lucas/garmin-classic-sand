@@ -1,5 +1,6 @@
 'use strict';
-// Themes (JSON) -> source/generated/Themes.mc plus the settings, properties and strings resources.
+// Themes (JSON) -> source/generated/Themes.mc and Settings.mc, the settings, properties and strings
+// resources, and the tables for Garmin's watch face editor (source-editor, resources-editor).
 const fs = require('fs');
 const path = require('path');
 const { listThemes, resolveHandStyle, ASSETS } = require('./lib/theme');
@@ -70,25 +71,119 @@ ${styleCase(t.hands.style)}
 `;
 }
 
+/**
+ * Every setting, in menu order. Add a new one here: the phone settings, the on-watch menu, the previews
+ * and the validation all come from this list. Then use Settings.<NAME> where it is drawn.
+ * editor: Garmin's watch face editor controls it. alwaysOn: only affects the Always-On Display.
+ */
 function settingsModel(themes) {
   const b = themes[0], colors = (o) => Object.entries(o).map(([l, v]) => [l, v === null ? -1 : parseInt(toMc(v).slice(2), 16)]);
   return [
-    { key: 'Theme', title: 'Dial theme', def: 0, options: themes.map((t, i) => [t.name, i]) },
+    { key: 'Theme', title: 'Dial theme', def: 0, editor: true, options: themes.map((t, i) => [t.name, i]) },
     { key: 'MarkerStyle', title: 'Hour markers', def: 0, options: Object.values(b.markers.styles).map((s, i) => [s.label, i]) },
-    { key: 'HandStyle', title: 'Hand style', def: 0, options: [['Theme default', 0], ...Object.values(b.handStyles).map((s, i) => [s.label, i + 1])] },
+    { key: 'HandStyle', title: 'Hand style', def: 0, editor: true, options: [['Theme default', 0], ...Object.values(b.handStyles).map((s, i) => [s.label, i + 1])] },
     { key: 'LumeColor', title: 'Luminous insert color', def: -1, options: colors(b.options.lumeColors) },
-    { key: 'ShowSeconds', title: 'Show seconds hand', def: true },
-    { key: 'SecondsColor', title: 'Seconds hand color', def: -1, options: colors(b.options.secondsColors) },
-    { key: 'Complication', title: 'Lower display', def: 0, options: [['Battery', 0], ['Steps', 1], ['Hidden', 2]] },
-    { key: 'AodColor', title: 'Always-on color', def: -1, options: colors(b.options.aodColors) },
-    { key: 'AodBrightness', title: 'Always-on brightness', def: 100, options: Object.entries(b.options.aodBrightness) },
-    { key: 'RestoreDefaults', title: 'Restore defaults when saved', def: false },
+    { key: 'ShowSeconds', title: 'Show seconds hand', def: true, options: [['Shown', true], ['Hidden', false]] },
+    { key: 'SecondsColor', title: 'Seconds hand color', def: -1, editor: true, options: colors(b.options.secondsColors) },
+    { key: 'Complication', title: 'Lower display', def: 0, editor: true, options: [['Battery', 0], ['Steps', 1], ['Hidden', 2]] },
+    { key: 'DataColor', title: 'Lower display color', def: -1, editor: true, options: colors(b.options.dataColors) },
+    { key: 'AodColor', title: 'Always-on color', def: -1, alwaysOn: true, options: colors(b.options.aodColors) },
+    { key: 'AodBrightness', title: 'Always-on brightness', def: 100, alwaysOn: true, options: Object.entries(b.options.aodBrightness) },
+    { key: 'RestoreDefaults', title: 'Restore defaults when saved', def: false, options: [['Restore all defaults', true]] },
   ];
+}
+
+/** The settings list as Monkey C: indexes, keys, defaults and allowed values, plus the texts for the menu. */
+function settingsModule(model) {
+  const name = (m) => m.key.replace(/(?!^)([A-Z])/g, '_$1').toUpperCase();
+  const pick = (fn, type) => `[${model.map(fn).join(', ')}] as Array<${type}>`;
+  const cases = (fn) => model.slice(1).map((m, i) => `            case ${i + 1}:\n                return ${fn(m)};`).join('\n');
+  const labels = (m) => `[${m.options.map((_, i) => `Rez.Strings.${m.key}${i}`).join(', ')}] as Array<ResourceId>`;
+  return `// ${HEAD}
+import Toybox.Lang;
+
+//! Every setting: its index, storage key, default and allowed values.
+module Settings {
+${model.map((m, i) => `    const ${name(m)} = ${i};`).join('\n')}
+    const COUNT = ${model.length};
+
+    const KEYS = ${pick((m) => `"${m.key}"`, 'String')};
+    const DEFAULTS = ${pick((m) => m.def, 'Number or Boolean')};
+    const VALUES = [
+${model.map((m) => `        [${m.options.map((o) => o[1]).join(', ')}]`).join(',\n')}
+    ] as Array< Array<Number or Boolean> >;
+    //! Settings that only affect the Always-On Display.
+    const ALWAYS_ON = ${pick((m) => !!m.alwaysOn, 'Boolean')};
+    //! Settings that Garmin's watch face editor controls where it exists.
+    const EDITOR = ${pick((m) => !!m.editor, 'Boolean')};
+
+    function title(setting as Number) as ResourceId {
+        switch (setting) {
+${cases((m) => `Rez.Strings.${m.key}Title`)}
+        }
+        return Rez.Strings.${model[0].key}Title;
+    }
+
+    //! Names of the options, in the order of VALUES.
+    function labels(setting as Number) as Array<ResourceId> {
+        switch (setting) {
+${cases(labels)}
+        }
+        return ${labels(model[0])};
+    }
+}
+`;
+}
+
+/** Garmin's editor only knows styles, data slots and two colors, so a style is a theme with a hand style. */
+function editorFiles(themes) {
+  const b = themes[0], hands = Object.values(b.handStyles), strings = [];
+  const own = themes.map((t) => Object.keys(b.handStyles).indexOf(t.hands.style));
+  const styles = themes.flatMap((t, i) => hands.map((h, j) => {
+    const id = i * hands.length + j; strings.push([`EditorStyle${id}`, `${t.name}: ${h.label}`]);
+    return `        <style id="${id}" label="@Strings.EditorStyle${id}"${id === own[0] ? ' default="true"' : ''} />`;
+  }));
+  // The editor has no "theme default" entry, so the first theme's own color stands for it.
+  const palette = (tag, key, options, own) => `    <${tag}>\n${Object.values(options).map((v, i) => (v === null
+    ? `        <color label="@Strings.${key}${i}" default="true">${toMc(own)}</color>`
+    : toMc(v) === toMc(own) ? null : `        <color label="@Strings.${key}${i}">${toMc(v)}</color>`)).filter(Boolean).join('\n')}\n    </${tag}>`;
+  return {
+    'source-editor/EditorTable.mc': `// ${HEAD}
+import Toybox.Lang;
+
+//! Numbers shared with resources-editor/watchface-config.xml.
+module EditorTable {
+    //! Style id = theme * HANDS + hand style.
+    const HANDS = ${hands.length};
+    //! Each theme's own hands, for hand style 0 ("theme default").
+    const OWN_HANDS = [${own.join(', ')}] as Array<Number>;
+    const SLOT = 1;
+    const DATA_DEFAULT = ${toMc(b.complication.text)};
+    const ACCENT_DEFAULT = ${toMc(b.hands.seconds)};
+}
+`,
+    'resources-editor/strings.xml': `<!-- ${HEAD} -->\n<strings>\n${strings.map(([k, v]) => `    <string id="${k}">${xml(v)}</string>`).join('\n')}\n</strings>\n`,
+    'resources-editor/watchface-config.xml': `<!-- ${HEAD} -->
+<watchface-config>
+    <styles>
+${styles.join('\n')}
+    </styles>
+    <data>
+        <complication id="1">
+            <type default="true">Complications.COMPLICATION_TYPE_BATTERY</type>
+            <type>Complications.COMPLICATION_TYPE_STEPS</type>
+        </complication>
+    </data>
+${palette('dataColors', 'DataColor', b.options.dataColors, b.complication.text)}
+${palette('accentColors', 'SecondsColor', b.options.secondsColors, b.hands.seconds)}
+</watchface-config>
+`,
+  };
 }
 
 function generate(dir = ASSETS) {
   const themes = listThemes(dir), reg = createRegistry(themes), model = settingsModel(themes);
-  const first = themes[0], count = (o) => Object.keys(o).length;
+  const first = themes[0];
   for (const t of themes) for (const k of ['handStyles', 'markers.styles']) {
     const get = (x) => Object.keys(k.split('.').reduce((o, p) => o[p], x)).join();
     if (get(t) !== get(first)) throw new Error(`Theme "${t.id}": ${k} must list the same styles as "${first.id}" because the settings menu is shared`);
@@ -97,10 +192,6 @@ function generate(dir = ASSETS) {
 import Toybox.Lang;
 
 module Themes {
-    const COUNT = ${themes.length};
-    const HAND_STYLE_COUNT = ${count(first.handStyles)};
-    const MARKER_STYLE_COUNT = ${count(first.markers.styles)};
-
     //! Build a theme. handStyle 0 is the theme's own style.
     function load(id as Number, handStyle as Number) as Theme {
         var t = new Theme();
@@ -114,24 +205,21 @@ ${themes.slice(1).map((t, i) => `            case ${i + 1}:\n                ${t
     }
 
 ${themes.map((t, i) => themeFunction(t, reg.refs[i])).join('\n')}}
-
-//! Every setting with its default value.
-module SettingDefaults {
-    const KEYS = [${model.map((m) => `"${m.key}"`).join(', ')}];
-    const VALUES = [${model.map((m) => m.def).join(', ')}];
-}
 `;
-  const strings = [['AppName', 'Classic Sand']];
+  const strings = [['AppName', 'Classic Sand'], ['SettingsTitle', 'Customize']];
   const properties = model.map((m) => `    <property id="${m.key}" type="${typeof m.def === 'boolean' ? 'boolean' : 'number'}">${m.def}</property>`).join('\n');
   const settings = model.map((m) => {
     strings.push([`${m.key}Title`, m.title]);
-    const body = m.options
-      ? `        <settingConfig type="list">\n${m.options.map(([label, v], i) => { strings.push([`${m.key}${i}`, label]); return `            <listEntry value="${v}">@Strings.${m.key}${i}</listEntry>`; }).join('\n')}\n        </settingConfig>`
+    m.options.forEach(([label], i) => strings.push([`${m.key}${i}`, label]));
+    const body = typeof m.def !== 'boolean'
+      ? `        <settingConfig type="list">\n${m.options.map(([, v], i) => `            <listEntry value="${v}">@Strings.${m.key}${i}</listEntry>`).join('\n')}\n        </settingConfig>`
       : '        <settingConfig type="boolean" />';
     return `    <setting propertyKey="@Properties.${m.key}" title="@Strings.${m.key}Title">\n${body}\n    </setting>`;
   }).join('\n\n');
   return {
     'source/generated/Themes.mc': mc,
+    'source/generated/Settings.mc': settingsModule(model),
+    ...editorFiles(themes),
     'resources/settings/properties.xml': `<!-- ${HEAD} -->\n<properties>\n${properties}\n</properties>\n`,
     'resources/settings/settings.xml': `<!-- ${HEAD} -->\n<settings>\n${settings}\n</settings>\n`,
     'resources/strings/strings.xml': `<!-- ${HEAD} -->\n<strings>\n${strings.map(([k, v]) => `    <string id="${k}">${xml(v)}</string>`).join('\n')}\n</strings>\n`,
@@ -139,6 +227,7 @@ module SettingDefaults {
 }
 if (require.main === module) {
   for (const [file, text] of Object.entries(generate())) {
+    fs.mkdirSync(path.dirname(path.join(__dirname, '..', file)), { recursive: true });
     fs.writeFileSync(path.join(__dirname, '..', file), text);
     console.log('wrote', file);
   }

@@ -6,9 +6,9 @@ import Toybox.WatchUi;
 class ClassicSandView extends WatchUi.WatchFace {
     private var _engine as WatchFaceEngine;
 
-    function initialize() {
+    function initialize(engine as WatchFaceEngine) {
         WatchFace.initialize();
-        _engine = new WatchFaceEngine();
+        _engine = engine;
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -21,6 +21,7 @@ class ClassicSandView extends WatchUi.WatchFace {
 
     //! Every second when awake, once a minute when asleep.
     function onUpdate(dc as Graphics.Dc) as Void {
+        _engine.show(Config.current());
         _engine.draw(dc);
     }
 
@@ -39,8 +40,8 @@ class ClassicSandView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
-    function reloadSettings() as Void {
-        _engine.reload();
+    function engine() as WatchFaceEngine {
+        return _engine;
     }
 
     function onPowerBudgetExceeded() as Void {
@@ -50,7 +51,7 @@ class ClassicSandView extends WatchUi.WatchFace {
 
 //! Stops partial updates when the system says they use too much power.
 class ClassicSandDelegate extends WatchUi.WatchFaceDelegate {
-    private var _view as ClassicSandView;
+    protected var _view as ClassicSandView;
 
     function initialize(view as ClassicSandView) {
         WatchFaceDelegate.initialize();

@@ -2,10 +2,6 @@
 import Toybox.Lang;
 
 module Themes {
-    const COUNT = 2;
-    const HAND_STYLE_COUNT = 5;
-    const MARKER_STYLE_COUNT = 3;
-
     //! Build a theme. handStyle 0 is the theme's own style.
     function load(id as Number, handStyle as Number) as Theme {
         var t = new Theme();
@@ -205,10 +201,4 @@ module Themes {
                 break;
         }
     }
-}
-
-//! Every setting with its default value.
-module SettingDefaults {
-    const KEYS = ["Theme", "MarkerStyle", "HandStyle", "LumeColor", "ShowSeconds", "SecondsColor", "Complication", "AodColor", "AodBrightness", "RestoreDefaults"];
-    const VALUES = [0, 0, 0, -1, true, -1, 0, -1, 100, false];
 }

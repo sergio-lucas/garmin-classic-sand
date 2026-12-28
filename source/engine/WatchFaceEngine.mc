@@ -5,7 +5,7 @@ import Toybox.System;
 //! Builds the renderers from the settings and theme, and decides what to draw and when.
 //! Contains nothing specific to one watch face.
 class WatchFaceEngine {
-    private var _settings as SettingsManager;
+    private var _config as FaceConfig? = null;
     private var _profile as DeviceProfile? = null;
     private var _dial as DialRenderer? = null;
     private var _hour as HandRenderer? = null;
@@ -20,20 +20,20 @@ class WatchFaceEngine {
     private var _scene as Graphics.BufferedBitmap? = null;
 
     function initialize() {
-        _settings = new SettingsManager();
     }
 
     function layout(dc as Graphics.Dc) as Void {
         _profile = new DeviceProfile(dc);
-        reload();
+        _config = null;
     }
 
-    //! Rebuild every renderer. Runs at startup and after a settings change, never while drawing.
-    function reload() as Void {
+    //! Draw with these options from now on. Rebuilds the renderers only if they changed.
+    function show(config as FaceConfig) as Void {
         var profile = _profile;
-        if (profile == null) {
-            return; // Settings arrived before the first layout; layout() will load them.
+        if (profile == null || config == _config) {
+            return;
         }
+        _config = config;
         // Drop the old renderers first so two sets are never in memory together.
         _dial = null;
         _hour = null;
@@ -42,24 +42,25 @@ class WatchFaceEngine {
         _complications = null;
         _aod = null;
 
-        _settings.load();
-        var theme = Themes.load(_settings.theme, _settings.handStyle);
-        var lume = _settings.colorOr(_settings.lumeColor, theme.lume);
-        var markerLume = (_settings.lumeColor == _settings.THEME_COLOR) ? null : lume;
+        var theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE));
+        var lume = config.colorOr(Settings.LUME_COLOR, theme.lume);
+        var markerLume = (config.number(Settings.LUME_COLOR) == config.THEME_COLOR) ? null : lume;
+        var showSeconds = config.flag(Settings.SHOW_SECONDS);
 
-        _dial = new DialRenderer(profile, theme, _settings.markerStyle, markerLume);
-        _complications = new ComplicationRenderer(profile, theme, _settings.complication);
+        _dial = new DialRenderer(profile, theme, config.number(Settings.MARKER_STYLE), markerLume);
+        _complications = new ComplicationRenderer(profile, theme, config.number(Settings.COMPLICATION),
+            config.colorOr(Settings.DATA_COLOR, theme.infoText));
         _hour = new HandRenderer(profile, theme, theme.hourShape, theme.hourHeight, lume);
         _minute = new HandRenderer(profile, theme, theme.minuteShape, theme.minuteHeight, lume);
-        if (_settings.showSeconds) {
-            _seconds = new SecondsRenderer(profile, theme, _settings.colorOr(_settings.secondsColor, theme.seconds));
+        if (showSeconds) {
+            _seconds = new SecondsRenderer(profile, theme, config.colorOr(Settings.SECONDS_COLOR, theme.seconds));
         }
-        if (!_settings.showSeconds || !_partialAllowed) {
+        if (!showSeconds || !_partialAllowed) {
             _scene = null;
         }
         if (profile.burnInProtection) {
-            _aod = new AodRenderer(profile, theme, _settings.colorOr(_settings.aodColor, theme.aodForeground), _settings.aodBrightness);
-        } else if (profile.partialUpdates && _partialAllowed && _settings.showSeconds && _scene == null) {
+            _aod = new AodRenderer(profile, theme, config.colorOr(Settings.AOD_COLOR, theme.aodForeground), config.number(Settings.AOD_BRIGHTNESS));
+        } else if (profile.partialUpdates && _partialAllowed && showSeconds && _scene == null) {
             _scene = createScene(profile);
         }
     }
@@ -68,6 +69,32 @@ class WatchFaceEngine {
         _asleep = asleep;
         if (!asleep) {
             invalidate();
+        }
+    }
+
+    //! Draw another configuration without storing it. The face itself calls show() before every draw,
+    //! so it returns to the saved options by itself.
+    function drawPreview(dc as Graphics.Dc, config as FaceConfig, alwaysOn as Boolean) as Void {
+        if (_profile == null) {
+            layout(dc); // the settings can open before the face was ever drawn
+        }
+        show(config);
+        var asleep = _asleep;
+        _asleep = alwaysOn;
+        draw(dc);
+        _asleep = asleep;
+    }
+
+    //! The lower display: left, top, width, height. Null before the first draw.
+    function infoBounds() as Array<Number>? {
+        var complications = _complications;
+        return (complications == null) ? null : complications.infoBounds();
+    }
+
+    function drawInfo(dc as Graphics.Dc) as Void {
+        var complications = _complications;
+        if (complications != null) {
+            complications.drawInfo(dc, System.getClockTime().min);
         }
     }
 

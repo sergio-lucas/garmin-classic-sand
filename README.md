@@ -8,11 +8,11 @@ An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, and fēnix 7X
 
 | Check | Status |
 |---|---|
-| Automated tests (`npm test`, 48 tests) | **Passed**, in Node |
+| Automated tests (`npm test`, 67 tests) | **Passed**, in Node |
 | Monkey C source runs and draws correctly | **Passed**, in this project's own Node runtime |
 | Always-on display, all 720 minutes | **Passed**, in the same runtime. See `previews/aod-report.json` |
 | Compilation with Garmin's `monkeyc` | Passed for epix2 and fenix7x with SDK 9.3.1 |
-| Garmin simulator | Checked fēnix 7X and epix Gen 2, including epix Always-Active, before the dial redesign shown in `previews/before-after.png`. Not repeated since |
+| Garmin simulator | Checked fēnix 7X and epix Gen 2, including epix Always-Active, before the dial redesign shown in `previews/before-after.png`. After it: starting, the on-watch settings and saving, see below. Always-Active not repeated |
 | A real watch | **Not done** |
 
 The Node runtime (`tools/lib/monkeyc.js`) runs the real `.mc` files and is strict about types, array bounds and unknown APIs. It is not Garmin's compiler, so it can miss compiler errors, memory limits and drawing differences.
@@ -61,12 +61,27 @@ Two phases swap every minute. Markers move sideways by more than their width. Ea
 
 ## Settings
 
-Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, battery/steps/hidden, always-on color and brightness, and restore defaults. Changes apply immediately through `onSettingsChanged()`.
+Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, battery/steps/hidden and its color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
+
+On the watch, the system's watch face menu opens the same list. Each row opens full-screen previews drawn by the face's own code. UP/DOWN or a vertical swipe changes the option, START or a tap saves it, BACK leaves without saving.
+
+| Level | Used when | Tested |
+|---|---|---|
+| 1. Garmin's watch face editor | The build includes `source-editor`, and the watch returns a `WatchFaceConfig` | Compiled with the epix Pro 47 mm profile; logic tested in Node. **Never seen in the editor**: the simulator needs a device such as `fenix847mm`, which is not in the manifest or installed |
+| 2. Menu and `ViewLoop` | `WatchUi has :ViewLoop` | Garmin simulator, epix Pro 47 mm (API 5.2) |
+| 3. Menu and `switchToView()` | No `ViewLoop` in the firmware | Garmin simulator, epix2 and fenix7x (their profiles have API 4.1.2) |
+
+The watch decides at run time, so epix2 and fenix7x move from level 3 to level 2 when their firmware has `ViewLoop`. Without `getSettingsView()`, only the phone settings remain.
+
+`Config` is the only source of values, in this order: Garmin's editor for what it covers (theme and hands as one style, lower display, its color, seconds hand color), then the stored properties, then the default. A phone change is copied into the editor's active configuration, so the latest change wins. The menu leaves out what the editor covers and keeps the rest: markers, luminous color, seconds hand on/off, always-on and restore defaults.
+
+**Add a setting:** one entry in `settingsModel()` in `tools/generate-themes.js`, then use `Settings.<NAME>` where it is drawn. The phone settings, menu, previews and validation follow.
 
 ## How it fits together
 
 ```
-assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.mc, resources/ (settings, strings)
+assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.mc and Settings.mc, resources/ (settings, strings),
+                                                 source-editor/EditorTable.mc, resources-editor/
               ──> tools/generate-hands.js  ──> source/generated/Shapes.mc
               ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280 (dials, caps, fonts)
 source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey C code itself)
@@ -78,7 +93,9 @@ source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey 
 | `DialRenderer`, `HandRenderer`, `ComplicationRenderer`, `AodRenderer` | Draw one part each |
 | `Geometry` | Polygon rotation and color helpers |
 | `DeviceProfile` | Screen size and abilities of the watch |
-| `SettingsManager` | Reads settings, with safe fallbacks |
+| `Config`, `FaceConfig` (`source/config`) | Reads, validates and stores settings; one set of values for drawing |
+| `SettingsMenu`, `OptionPages`, `PreviewNavigation` (`source/settings`) | On-watch menu and previews |
+| `NativeEditor` (`source-editor`, empty version in `source-basic`) | Garmin's watch face editor |
 | `Theme` | The values a theme provides |
 
 The engine contains no colors or sizes from a specific face. Do not edit `source/generated/` or the generated resources; a test fails if they differ from the JSON.
@@ -116,7 +133,11 @@ To make a new hand shape, add it to `silhouettes` in `base.json` and refer to it
 
 ## Add another watch
 
-Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 pixels (MIP, used by `fenix7x`). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there). For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`.
+Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 pixels (MIP, used by `fenix7x`). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
+
+A watch with Garmin's watch face editor also needs `source-editor` and `resources-editor` in `monkey.jungle` (example there) and the `ComplicationSubscriber` permission in `manifest.xml`, because `Complications.Id` requires it.
+
+For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`.
 
 The minute hand and its shadow advance once per minute in every mode. MIP watches use a separate path with partial updates for the seconds hand. Sizes up to 280 pixels are generated in the 64 colors those screens can show.
 

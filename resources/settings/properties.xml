@@ -7,6 +7,7 @@
     <property id="ShowSeconds" type="boolean">true</property>
     <property id="SecondsColor" type="number">-1</property>
     <property id="Complication" type="number">0</property>
+    <property id="DataColor" type="number">-1</property>
     <property id="AodColor" type="number">-1</property>
     <property id="AodBrightness" type="number">100</property>
     <property id="RestoreDefaults" type="boolean">false</property>

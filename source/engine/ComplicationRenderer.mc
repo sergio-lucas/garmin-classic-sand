@@ -9,12 +9,14 @@ import Toybox.WatchUi;
 //! Draws the date and the battery or steps readout, using live system data.
 class ComplicationRenderer {
     // Values of the Complication setting
-    private const INFO_BATTERY = 0;
-    private const INFO_STEPS = 1;
-    private const INFO_HIDDEN = 2;
+    static const INFO_BATTERY = 0;
+    static const INFO_STEPS = 1;
+    static const INFO_HIDDEN = 2;
 
     private var _theme as Theme;
     private var _mode as Number;
+    private var _infoColor as Number;
+    private var _infoReach as Number;
     private var _dateFont as Graphics.FontType;
     private var _infoFont as Graphics.FontType;
     private var _dateX as Float;
@@ -29,9 +31,11 @@ class ComplicationRenderer {
     private var _infoText as String = "";
     private var _minute as Number = -1;
 
-    function initialize(profile as DeviceProfile, theme as Theme, mode as Number) {
+    function initialize(profile as DeviceProfile, theme as Theme, mode as Number, infoColor as Number) {
         _theme = theme;
         _mode = mode;
+        _infoColor = infoColor;
+        _infoReach = (0.17 * profile.radius).toNumber(); // half the width of a five-digit step count
         _dateFont = WatchUi.loadResource(Rez.Fonts.DateFont) as Graphics.FontType;
         _infoFont = WatchUi.loadResource(Rez.Fonts.InfoFont) as Graphics.FontType;
         var radius = profile.radius;
@@ -51,21 +55,36 @@ class ComplicationRenderer {
     }
 
     function draw(dc as Graphics.Dc, minute as Number) as Void {
-        if (minute != _minute) {
-            _minute = minute;
-            refresh();
-        }
+        update(minute);
         var align = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (_theme.showDate) {
             Paint.solid(dc, _theme.dateText);
             dc.drawText(_dateX, _cy, _dateFont, _dateText, align);
         }
+        drawInfo(dc, minute);
+    }
+
+    //! Left, top, width and height of the lower display.
+    function infoBounds() as Array<Number> {
+        return [_infoX.toNumber() - _infoReach, _lineTop, 2 * _infoReach, _lineBottom + 2 - _lineTop] as Array<Number>;
+    }
+
+    function drawInfo(dc as Graphics.Dc, minute as Number) as Void {
+        update(minute);
+        var align = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (_mode != INFO_HIDDEN) {
             Paint.solid(dc, _theme.infoLine);
             dc.fillRectangle(_lineX, _lineTop, _lineWidth, 2);
             dc.fillRectangle(_lineX, _lineBottom, _lineWidth, 2);
-            Paint.solid(dc, _theme.infoText);
+            Paint.solid(dc, _infoColor);
             dc.drawText(_infoX, _infoY, _infoFont, _infoText, align);
+        }
+    }
+
+    private function update(minute as Number) as Void {
+        if (minute != _minute) {
+            _minute = minute;
+            refresh();
         }
     }
 

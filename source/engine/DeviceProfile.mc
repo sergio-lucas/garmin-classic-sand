@@ -3,6 +3,14 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
+module Device {
+    //! True on AMOLED watches that limit always-on drawing.
+    function burnInProtection() as Boolean {
+        var device = System.getDeviceSettings();
+        return (device has :requiresBurnInProtection) ? device.requiresBurnInProtection : false;
+    }
+}
+
 //! What the current watch can do, measured once at layout time.
 class DeviceProfile {
     var width as Number;
@@ -22,10 +30,7 @@ class DeviceProfile {
         cy = height / 2.0;
         radius = (width < height ? width : height) / 2.0;
 
-        var device = System.getDeviceSettings();
-        if (device has :requiresBurnInProtection) {
-            burnInProtection = device.requiresBurnInProtection;
-        }
+        burnInProtection = Device.burnInProtection();
         partialUpdates = !burnInProtection && (WatchUi.WatchFace has :onPartialUpdate);
         // Avoid translucent shadow passes on limited-palette displays.
         Paint.alphaSupported = !partialUpdates && (Graphics.Dc has :setFill) && (Graphics.Dc has :setStroke);

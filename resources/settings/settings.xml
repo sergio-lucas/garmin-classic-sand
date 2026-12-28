@@ -59,6 +59,15 @@
         </settingConfig>
     </setting>
 
+    <setting propertyKey="@Properties.DataColor" title="@Strings.DataColorTitle">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.DataColor0</listEntry>
+            <listEntry value="3156256">@Strings.DataColor1</listEntry>
+            <listEntry value="16774364">@Strings.DataColor2</listEntry>
+            <listEntry value="11682069">@Strings.DataColor3</listEntry>
+        </settingConfig>
+    </setting>
+
     <setting propertyKey="@Properties.AodColor" title="@Strings.AodColorTitle">
         <settingConfig type="list">
             <listEntry value="-1">@Strings.AodColor0</listEntry>

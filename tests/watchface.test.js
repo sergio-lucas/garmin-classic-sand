@@ -30,7 +30,7 @@ test('every option of every setting works and changes the picture', async () => 
       if (aod) w.sleep();
       const changed = diff(shot(w), aod ? aodBase : base);
       // Some options name the theme's own value, so picking them rightly looks the same.
-      const same = v === defaults[key] || (key === 'HandStyle' && v === 1) || (key === 'SecondsColor' && v === 0xb24115) || (key === 'LumeColor' && v === 0xfff4dc) || (key === 'AodColor' && v === 0xb69b74);
+      const same = v === defaults[key] || (key === 'HandStyle' && v === 1) || (key === 'SecondsColor' && v === 0xb24115) || (key === 'LumeColor' && v === 0xfff4dc) || (key === 'DataColor' && v === 0x302920) || (key === 'AodColor' && v === 0xb69b74);
       if (!same) assert.ok(changed > 20, `${key}=${v} changed ${changed} pixels`);
       if (v === defaults[key]) assert.strictEqual(changed, 0, key);
       tested++;
