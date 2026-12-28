@@ -32,11 +32,14 @@
     <string id="SecondsColor3">Champagne</string>
     <string id="SecondsColor4">Ivory</string>
     <string id="SecondsColor5">Steel blue</string>
+    <string id="UpperDisplayTitle">Upper display</string>
+    <string id="UpperDisplay0">Logo</string>
+    <string id="UpperDisplay1">Battery and status</string>
     <string id="ComplicationTitle">Lower display</string>
     <string id="Complication0">Battery</string>
     <string id="Complication1">Steps</string>
     <string id="Complication2">Hidden</string>
-    <string id="DataColorTitle">Lower display color</string>
+    <string id="DataColorTitle">Data color</string>
     <string id="DataColor0">Theme default</string>
     <string id="DataColor1">Graphite</string>
     <string id="DataColor2">Ivory</string>

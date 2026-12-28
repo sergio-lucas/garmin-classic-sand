@@ -255,6 +255,19 @@ function renderDials(t, size, { mip = false } = {}) {
   return out;
 }
 
+/**
+ * Plain dial where the emblem is, to cover it at run time. Same pixels as the dial without its emblem.
+ * StatusRenderer.mc works out the same position from status.yR and the image's size.
+ */
+function renderPlate(t, size, { mip = false } = {}) {
+  const k = t.build.supersample, W = size * k, c = createCanvas(W, W);
+  (mip ? paintMipBase : t.dial.finish === 'brushed' ? paintBrushed : paintBase)(c.getContext('2d'), t, W);
+  const w = 2 * Math.round(0.24 * size / 2), h = 2 * Math.round(0.118 * size / 2);
+  const x = (size - w) / 2, y = Math.floor(size / 2 + t.status.yR * size / 2 + 0.5) - h / 2;
+  const cut = createCanvas(w * k, h * k); cut.getContext('2d').drawImage(c, -x * k, -y * k);
+  return toCanvas(downsample(cut, k), { palette: mip ? 'mip64' : 'rgb565', dither: !mip, x, y });
+}
+
 /** Center cap with its own soft shadow, transparent background. MIP panels cannot blend, so there it has hard edges and no shadow. */
 function renderCap(t, size, { mip = false } = {}) {
   const c = t.cap, k = 8, native = 2 * Math.ceil(c.radiusR * size / 2 + 6), W = native * k, R = (size / 2) * k, m = W / 2;
@@ -272,4 +285,4 @@ function renderCap(t, size, { mip = false } = {}) {
   const la = Math.atan2(L[1], L[0]); ctx.beginPath(); ctx.arc(m, m, r * 0.735 * R, la - 0.42, la + 0.42); ctx.stroke(); ctx.restore();
   return toCanvas(downsample(cv, k), mip ? { palette: 'mip64', dither: false, hardAlpha: true } : {});
 }
-module.exports = { renderDials, renderCap, lightVector };
+module.exports = { renderDials, renderPlate, renderCap, lightVector };

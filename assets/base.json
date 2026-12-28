@@ -31,6 +31,7 @@
   },
   "numerals": { "color": "#302920", "bevel": "#E9D3AC", "heightR": 0.172, "radiusR": 0.680, "weight": 700 },
   "emblem": { "show": true, "color": "#302920", "label": "", "yR": -0.454, "widthR": 0.197 },
+  "status": { "yR": -0.404, "iconR": 0.0962, "iconGapR": 0.022 },
   "date": {
     "show": true, "xR": 0.685, "widthR": 0.221, "heightR": 0.150,
     "frame": "#D9B889", "background": "#302920", "text": "#FFF4DC", "fontR": 0.070

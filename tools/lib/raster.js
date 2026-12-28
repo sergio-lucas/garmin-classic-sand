@@ -33,13 +33,14 @@ const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 
 const PALETTES = { rgb565: [31, 63, 31], mip64: [3, 3, 3] };
 /**
  * Quantize to a panel's palette. Ordered dithering hides banding; turn it off for small artwork.
+ * x, y: where the image sits on the screen, so its dithering lines up with the dial's.
  * hardAlpha makes every pixel fully opaque or fully clear, for panels that cannot blend bitmaps.
  */
-function toCanvas({ data, w, h }, { palette = null, dither = true, hardAlpha = false } = {}) {
+function toCanvas({ data, w, h }, { palette = null, dither = true, hardAlpha = false, x: ox = 0, y: oy = 0 } = {}) {
   const levels = palette && PALETTES[palette];
   const c = createCanvas(w, h), ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = (y * w + x) * 4, t = (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64 - 0.5;
+    const o = (y * w + x) * 4, t = (BAYER[((y + oy) & 7) * 8 + ((x + ox) & 7)] + 0.5) / 64 - 0.5;
     for (let i = 0; i < 3; i++) {
       let v = data[o + i];
       if (levels) { const n = levels[i]; v = Math.min(n, Math.max(0, Math.round((v / 255) * n + (dither ? t : 0)))) * 255 / n; }

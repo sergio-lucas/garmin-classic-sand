@@ -36,6 +36,11 @@ class DeviceProfile {
         Paint.alphaSupported = !partialUpdates && (Graphics.Dc has :setFill) && (Graphics.Dc has :setStroke);
     }
 
+    //! On 64-color screens a very dark tint would turn maroon or navy, so use black, like the dial does.
+    function ink(color as Number) as Number {
+        return (partialUpdates && (color & 0xC0C0C0) == 0) ? 0x000000 : color;
+    }
+
     function smooth(dc as Graphics.Dc) as Void {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);

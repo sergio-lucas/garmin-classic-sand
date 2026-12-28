@@ -52,11 +52,11 @@ class Bitmap { constructor(r) { this.image = r.image; } getWidth() { return this
 /** alpha: device has setFill/setStroke. setColorResets: treat setColor as clearing them (Garmin's docs do not say). */
 function makeDcClass({ alpha, setColorResets, stats }) {
   class Dc {
-    constructor(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.fg = 0xffffff; this.bg = 0; this.fill = null; this.stroke = null; this.pen = 1; this.clip = null; }
+    constructor(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.fg = 0xffffff; this.bg = 0; this.fill = null; this.stroke = null; this.pen = 1; this.clip = null; this.filled = false; }
     getWidth() { return this.canvas.width; }
     getHeight() { return this.canvas.height; }
     setAntiAlias() {}
-    setColor(fg, bg) { this.fg = fg; this.bg = bg; if (setColorResets) { this.fill = null; this.stroke = null; } }
+    setColor(fg, bg) { this.filled = false; this.fg = fg; this.bg = bg; if (setColorResets) { this.fill = null; this.stroke = null; } }
     setPenWidth(w) { this.pen = +w; }
     setClip(x, y, w, h) { this.clip = [+x, +y, +w, +h]; }
     clearClip() { this.clip = null; }
@@ -69,11 +69,13 @@ function makeDcClass({ alpha, setColorResets, stats }) {
     }
     fillRoundedRectangle(x, y, w, h, r) { this.paint((c) => { c.beginPath(); c.roundRect(+x, +y, +w, +h, +r); c.fillStyle = this.css(this.fill); c.fill(); }); }
     getFontHeight(font) { return font.lineHeight; }
-    getTextWidthInPixels(text, font) { this.ctx.font = `${font.px}px sans-serif`; return Math.ceil(this.ctx.measureText(text).width); }
-    fillRectangle(x, y, w, h) { this.paint((c) => { c.fillStyle = this.css(this.fill); c.fillRect(+x, +y, +w, +h); }); }
+    getTextWidthInPixels(text, font) { if (font.kind === 'font') return [...text].reduce((s, ch) => s + (font.chars.get(ch) || fail(`"${ch}" is not in the font`)).xadvance, 0); this.ctx.font = `${font.px}px sans-serif`; return Math.ceil(this.ctx.measureText(text).width); }
+    fillRectangle(x, y, w, h) { this.filled = true; this.paint((c) => { c.fillStyle = this.css(this.fill); c.fillRect(+x, +y, +w, +h); }); }
     drawCircle(x, y, r) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, 0, Math.PI * 2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawBitmap(x, y, b) { if (!b || !b.image) fail('drawBitmap: not a bitmap'); this.paint((c) => c.drawImage(b.image, +x, +y)); }
     drawText(x, y, font, text, just) {
+      // Garmin's simulator (epix 2) showed solid blocks for text drawn this way, so do not allow it
+      if (this.filled) fail('drawText straight after fillRectangle: set the color again first');
       if (font && font.kind === 'system') { if (typeof text !== 'string') fail('drawText: text is not a String'); stats.texts.push(text); this.paint((c) => { c.font = `${font.px}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = this.css(null); c.fillText(text, +x, +y); }); return; }
       if (!font || font.kind !== 'font') fail('drawText: not a font'); if (typeof text !== 'string') fail('drawText: text is not a String');
       const g = [...text].map((ch) => font.chars.get(ch) || fail(`drawText: "${ch}" is not in the font`));
@@ -126,13 +128,13 @@ function userInterface(views, stats, empty, viewLoop) {
 
 /**
  * Create a simulated watch running the project's Monkey C source.
- * state: { hour, min, sec, day, battery, steps }. amoled: false simulates a MIP watch.
+ * state: { hour, min, sec, day, battery, steps, dnd, alarms }. amoled: false simulates a MIP watch.
  * viewLoop: the firmware has WatchUi.ViewLoop. editor: build with source-editor and give the watch
  * Garmin's watch face editor; pass its active configuration, or null for "none yet".
  */
 async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, viewLoop = true, editor, start = null, settingsOnly = false } = {}) {
   const { rez, properties } = await loadResources(device);
-  const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, ...state };
+  const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, dnd: false, alarms: 0, ...state };
   const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [] };
   const store = { ...properties };
   for (const [k, v] of Object.entries(settings)) { if (!(k in store)) fail(`unknown setting ${k}`); store[k] = v; }
@@ -157,12 +159,12 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
       loadResource: (r) => { stats.loads++; return !r ? fail('loadResource: no such resource') : r.kind === 'bitmap' ? new Bitmap(r) : r.kind === 'font' ? r : r.text; },
     },
     Graphics: {
-      Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_VCENTER: 4, BufferedBitmap,
+      Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_LEFT: 2, TEXT_JUSTIFY_VCENTER: 4, BufferedBitmap,
       createBufferedBitmap: (o) => ({ get: () => new BufferedBitmap(o) }),
     },
     System: {
       getClockTime: () => ({ hour: st.hour, min: st.min, sec: st.sec }),
-      getDeviceSettings: () => ({ requiresBurnInProtection: amoled }),
+      getDeviceSettings: () => ({ requiresBurnInProtection: amoled, doNotDisturb: st.dnd, alarmCount: st.alarms }),
       getSystemStats: () => { stats.sensorReads++; return { battery: f(st.battery) }; },
     },
     ActivityMonitor: { getInfo: () => { stats.sensorReads++; return { steps: st.steps }; } },

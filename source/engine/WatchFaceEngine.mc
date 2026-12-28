@@ -11,6 +11,8 @@ class WatchFaceEngine {
     private var _hour as HandRenderer? = null;
     private var _minute as HandRenderer? = null;
     private var _seconds as SecondsRenderer? = null;
+    //! Null while the dial shows its logo.
+    private var _status as StatusRenderer? = null;
     private var _complications as ComplicationRenderer? = null;
     private var _aod as AodRenderer? = null;
     private var _asleep as Boolean = false;
@@ -40,6 +42,7 @@ class WatchFaceEngine {
         _minute = null;
         _seconds = null;
         _complications = null;
+        _status = null;
         _aod = null;
 
         var theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE));
@@ -48,8 +51,11 @@ class WatchFaceEngine {
         var showSeconds = config.flag(Settings.SHOW_SECONDS);
 
         _dial = new DialRenderer(profile, theme, config.number(Settings.MARKER_STYLE), markerLume);
-        _complications = new ComplicationRenderer(profile, theme, config.number(Settings.COMPLICATION),
-            config.colorOr(Settings.DATA_COLOR, theme.infoText));
+        var dataColor = config.colorOr(Settings.DATA_COLOR, theme.infoText);
+        if (config.number(Settings.UPPER_DISPLAY) == StatusRenderer.STATUS) {
+            _status = new StatusRenderer(profile, theme, dataColor);
+        }
+        _complications = new ComplicationRenderer(profile, theme, config.number(Settings.COMPLICATION), dataColor);
         _hour = new HandRenderer(profile, theme, theme.hourShape, theme.hourHeight, lume);
         _minute = new HandRenderer(profile, theme, theme.minuteShape, theme.minuteHeight, lume);
         if (showSeconds) {
@@ -98,11 +104,15 @@ class WatchFaceEngine {
         }
     }
 
-    //! Refresh the date, battery and steps on the next draw.
+    //! Refresh the date and the system values on the next draw.
     function invalidate() as Void {
         var complications = _complications;
         if (complications != null) {
             complications.invalidate();
+        }
+        var status = _status;
+        if (status != null) {
+            status.invalidate();
         }
     }
 
@@ -178,6 +188,10 @@ class WatchFaceEngine {
         // Keep the hand and shadow fixed between minute ticks, including sleep transitions.
         var minuteAngle = Geometry.minuteAngle(clock.min, 0);
         dial.draw(dc);
+        var status = _status;
+        if (status != null) {
+            status.draw(dc, clock.min);
+        }
         complications.draw(dc, clock.min);
         hour.drawShadow(dc, hourAngle);
         hour.draw(dc, hourAngle);

@@ -6,6 +6,8 @@ class Theme {
     // Bitmaps: one dial per marker style, and the center cap
     var dials as Array<ResourceId> = [] as Array<ResourceId>;
     var cap as ResourceId? = null;
+    //! Plain dial that covers the logo under the status row.
+    var plate as ResourceId? = null;
     var capRadius as Float = 0.0;
 
     // Hands
@@ -35,6 +37,8 @@ class Theme {
     var showDate as Boolean = true;
     var dateX as Float = 0.0;
     var dateText as Number = 0;
+    var statusY as Float = 0.0;
+    var iconGap as Float = 0.0;
     var infoY as Float = 0.0;
     var infoText as Number = 0;
     var infoLine as Number = 0;

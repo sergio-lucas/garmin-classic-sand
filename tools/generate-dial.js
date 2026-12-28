@@ -4,7 +4,8 @@
 const fs = require('fs');
 const path = require('path');
 const { listThemes } = require('./lib/theme');
-const { renderDials, renderCap } = require('./lib/dial');
+const { loadImage } = require('@napi-rs/canvas');
+const { renderDials, renderPlate, renderCap } = require('./lib/dial');
 const { createCanvas, font, downsample, toCanvas } = require('./lib/raster');
 const { fromCanvas } = require('./lib/png');
 const { dialId, pascal } = require('./generate-themes');
@@ -24,21 +25,45 @@ function bitmapFont(file, chars, capHeight, weight) {
   const px = (capHeight / probe.measureText('8').actualBoundingBoxAscent) * 100, c0 = probe; c0.font = font(weight, px * k);
   const pad = 1, base = Math.round(capHeight) + pad, H = base + pad + 1;
   const glyphs = [...chars].map((ch) => { const w = c0.measureText(ch).width / k; return { ch, adv: Math.round(w), w: Math.ceil(w) + 2 * pad }; });
+  writeFont(file, glyphs, H, base, pad, `face="Montserrat" size=${-Math.round(px)} bold=${weight >= 700 ? 1 : 0}`, (ctx, g, x) => { ctx.font = font(weight, px * k); ctx.fillText(g.ch, (x + pad) * k, base * k); });
+}
+
+/** Glyph letters of IconFont, one per file in assets/icons. */
+const ICONS = { b: 'battery', d: 'dnd', a: 'alarm', s: 'steps' };
+/** The icons as a font, so the watch can draw them in the color of the digits. hard: no soft edges, for 64-color panels. */
+async function iconFont(file, height, hard) {
+  const H = Math.round(height), glyphs = [];
+  for (const [ch, name] of Object.entries(ICONS)) {
+    const svg = fs.readFileSync(path.join(ROOT, 'assets/icons', `${name}.svg`), 'utf8'), [, vw, vh] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg), w = Math.round((vw / vh) * H);
+    // Rasterize the vector at the working size, not at the size written in the file
+    const image = await loadImage(Buffer.from(svg.replace(/ width="\d+" height="\d+"/, ` width="${w * 8}" height="${H * 8}" preserveAspectRatio="none"`)));
+    glyphs.push({ ch, image, w, adv: w });
+  }
+  // Parts the watch builds itself. In the font they stay level with the icons: Garmin's simulator draws
+  // text one pixel lower than rectangles. "|" is one pixel of battery charge, "i" the separator.
+  const bar = (ch, w, top, bottom) => glyphs.push({ ch, w, adv: w, top, height: bottom - top }), edge = Math.floor(H / 6);
+  bar('|', 1, Math.round((6 / 20) * H), Math.round((14 / 20) * H)); bar('i', 2, edge, H - edge);
+  writeFont(file, glyphs, H, H, 0, `face="ClassicSandIcons" size=${-H} bold=0`, (ctx, g, x) => (g.image ? ctx.drawImage(g.image, x * 8, 0) : ctx.fillRect(x * 8, g.top * 8, g.w * 8, g.height * 8)), hard);
+}
+
+/** Pack glyphs { ch, w, adv } in one row and write them. draw(ctx, glyph, x) paints at 8 times the size. */
+function writeFont(file, glyphs, H, base, pad, info, draw, hard = false) {
+  const k = 8;
   const W = 2 ** Math.ceil(Math.log2(glyphs.reduce((s, g) => s + g.w + 1, 1)));
   const cv = createCanvas(W * k, H * k), ctx = cv.getContext('2d');
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W * k, H * k); ctx.fillStyle = '#fff'; ctx.font = font(weight, px * k);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W * k, H * k); ctx.fillStyle = '#fff';
   let x = 0;
-  for (const g of glyphs) { g.x = x; ctx.fillText(g.ch, (x + pad) * k, base * k); x += g.w + 1; }
+  for (const g of glyphs) { g.x = x; draw(ctx, g, x); x += g.w + 1; }
   // Coverage must stay linear here, so average the raw values instead of using linear light.
   const src = ctx.getImageData(0, 0, W * k, H * k).data, out = new Uint8Array(W * H * 4);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     let s = 0; for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) s += src[((j * k + b) * W * k + i * k + a) * 4];
-    out[(j * W + i) * 4] = Math.round(s / (k * k));
+    out[(j * W + i) * 4] = hard ? (s / (k * k) >= 128 ? 255 : 0) : Math.round(s / (k * k));
   }
   const name = path.basename(file);
   write(`${file}.png`, require('./lib/png').encode(out, W, H, 1));
   write(`${file}.fnt`, [
-    `info face="Montserrat" size=${-Math.round(px)} bold=${weight >= 700 ? 1 : 0} italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0`,
+    `info ${info} italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0`,
     `common lineHeight=${H} base=${base} scaleW=${W} scaleH=${H} pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0`,
     `page id=0 file="${name}.png"`, `chars count=${glyphs.length}`,
     ...glyphs.map((g) => `char id=${g.ch.codePointAt(0)} x=${g.x} y=0 width=${g.w} height=${H} xoffset=${-pad} yoffset=0 xadvance=${g.adv} page=0 chnl=15`), ''].join('\n'));
@@ -54,9 +79,9 @@ function launcherIcon(t, dial) {
 }
 
 /** Digit heights in pixels for the two runtime fonts. They are shared by all themes, so the first theme sets them. */
-const fontPlan = (t, size) => ({ date: [(t.date.fontR * size) / 2, 700], info: [(t.complication.fontR * size) / 2, 600] });
+const fontPlan = (t, size) => ({ date: [(t.date.fontR * size) / 2, 700], info: [(t.complication.fontR * size) / 2, 600], icons: (t.status.iconR * size) / 2 });
 
-function main(sizes) {
+async function main(sizes) {
   const themes = listThemes(), base = themes[0];
   for (const size of sizes || base.build.sizes) {
     const dir = `resources-${size}`, rows = [], panel = { mip: isMip(size) };
@@ -73,12 +98,14 @@ function main(sizes) {
         }
       }
       write(`${dir}/drawables/cap_${t.id}.png`, renderCap(t, size, panel).toBuffer('image/png')); row(`Cap${pascal(t.id)}`, `cap_${t.id}.png`);
+      write(`${dir}/drawables/plate_${t.id}.png`, fromCanvas(renderPlate(t, size, panel), 3)); row(`Plate${pascal(t.id)}`, `plate_${t.id}.png`);
     }
     write(`${dir}/drawables/drawables.xml`, `${NOTE}<drawables>\n${rows.join('\n')}\n</drawables>\n`);
     const plan = fontPlan(base, size);
     bitmapFont(`${dir}/fonts/date`, '0123456789', ...plan.date);
     bitmapFont(`${dir}/fonts/info`, '0123456789%-', ...plan.info);
-    write(`${dir}/fonts/fonts.xml`, `${NOTE}<fonts>\n    <font id="DateFont" filename="date.fnt" antialias="true" />\n    <font id="InfoFont" filename="info.fnt" antialias="true" />\n</fonts>\n`);
+    await iconFont(`${dir}/fonts/icons`, plan.icons, panel.mip);
+    write(`${dir}/fonts/fonts.xml`, `${NOTE}<fonts>\n    <font id="DateFont" filename="date.fnt" antialias="true" />\n    <font id="InfoFont" filename="info.fnt" antialias="true" />\n    <font id="IconFont" filename="icons.fnt" antialias="${!panel.mip}" />\n</fonts>\n`);
     console.log('wrote', dir);
   }
 }

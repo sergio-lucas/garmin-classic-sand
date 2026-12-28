@@ -17,6 +17,7 @@ const SHOTS = [
   { file: 'dark-hands.png', settings: { HandStyle: 2 } },
   { file: 'ivory-pencil-hands.png', settings: { HandStyle: 4 } },
   { file: 'graphite-pencil-hands.png', settings: { HandStyle: 5 } },
+  { file: 'status-row.png', settings: { Theme: 1, UpperDisplay: 1, Complication: 1 }, state: { dnd: true, alarms: 1 } },
   { file: 'champagne-hands-long-batons.png', settings: { HandStyle: 3, MarkerStyle: 1, Complication: 1 } },
 ];
 const save = (file, canvas) => { fs.writeFileSync(path.join(OUT, file), canvas.toBuffer('image/png')); console.log('wrote', `previews/${file}`); };

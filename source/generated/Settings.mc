@@ -9,15 +9,16 @@ module Settings {
     const LUME_COLOR = 3;
     const SHOW_SECONDS = 4;
     const SECONDS_COLOR = 5;
-    const COMPLICATION = 6;
-    const DATA_COLOR = 7;
-    const AOD_COLOR = 8;
-    const AOD_BRIGHTNESS = 9;
-    const RESTORE_DEFAULTS = 10;
-    const COUNT = 11;
+    const UPPER_DISPLAY = 6;
+    const COMPLICATION = 7;
+    const DATA_COLOR = 8;
+    const AOD_COLOR = 9;
+    const AOD_BRIGHTNESS = 10;
+    const RESTORE_DEFAULTS = 11;
+    const COUNT = 12;
 
-    const KEYS = ["Theme", "MarkerStyle", "HandStyle", "LumeColor", "ShowSeconds", "SecondsColor", "Complication", "DataColor", "AodColor", "AodBrightness", "RestoreDefaults"] as Array<String>;
-    const DEFAULTS = [0, 0, 0, -1, true, -1, 0, -1, -1, 100, false] as Array<Number or Boolean>;
+    const KEYS = ["Theme", "MarkerStyle", "HandStyle", "LumeColor", "ShowSeconds", "SecondsColor", "UpperDisplay", "Complication", "DataColor", "AodColor", "AodBrightness", "RestoreDefaults"] as Array<String>;
+    const DEFAULTS = [0, 0, 0, -1, true, -1, 0, 0, -1, -1, 100, false] as Array<Number or Boolean>;
     const VALUES = [
         [0, 1],
         [0, 1, 2],
@@ -25,6 +26,7 @@ module Settings {
         [-1, 16774364, 15718816, 13628370, 13495290],
         [true, false],
         [-1, 11682069, 12850716, 14268553, 16774364, 3108510],
+        [0, 1],
         [0, 1, 2],
         [-1, 3156256, 16774364, 11682069],
         [-1, 11967348, 10132122, 12085311, 8297907],
@@ -32,9 +34,9 @@ module Settings {
         [true]
     ] as Array< Array<Number or Boolean> >;
     //! Settings that only affect the Always-On Display.
-    const ALWAYS_ON = [false, false, false, false, false, false, false, false, true, true, false] as Array<Boolean>;
+    const ALWAYS_ON = [false, false, false, false, false, false, false, false, false, true, true, false] as Array<Boolean>;
     //! Settings that Garmin's watch face editor controls where it exists.
-    const EDITOR = [true, false, true, false, false, true, true, true, false, false, false] as Array<Boolean>;
+    const EDITOR = [true, false, true, false, false, true, false, true, true, false, false, false] as Array<Boolean>;
 
     function title(setting as Number) as ResourceId {
         switch (setting) {
@@ -49,14 +51,16 @@ module Settings {
             case 5:
                 return Rez.Strings.SecondsColorTitle;
             case 6:
-                return Rez.Strings.ComplicationTitle;
+                return Rez.Strings.UpperDisplayTitle;
             case 7:
-                return Rez.Strings.DataColorTitle;
+                return Rez.Strings.ComplicationTitle;
             case 8:
-                return Rez.Strings.AodColorTitle;
+                return Rez.Strings.DataColorTitle;
             case 9:
-                return Rez.Strings.AodBrightnessTitle;
+                return Rez.Strings.AodColorTitle;
             case 10:
+                return Rez.Strings.AodBrightnessTitle;
+            case 11:
                 return Rez.Strings.RestoreDefaultsTitle;
         }
         return Rez.Strings.ThemeTitle;
@@ -76,14 +80,16 @@ module Settings {
             case 5:
                 return [Rez.Strings.SecondsColor0, Rez.Strings.SecondsColor1, Rez.Strings.SecondsColor2, Rez.Strings.SecondsColor3, Rez.Strings.SecondsColor4, Rez.Strings.SecondsColor5] as Array<ResourceId>;
             case 6:
-                return [Rez.Strings.Complication0, Rez.Strings.Complication1, Rez.Strings.Complication2] as Array<ResourceId>;
+                return [Rez.Strings.UpperDisplay0, Rez.Strings.UpperDisplay1] as Array<ResourceId>;
             case 7:
-                return [Rez.Strings.DataColor0, Rez.Strings.DataColor1, Rez.Strings.DataColor2, Rez.Strings.DataColor3] as Array<ResourceId>;
+                return [Rez.Strings.Complication0, Rez.Strings.Complication1, Rez.Strings.Complication2] as Array<ResourceId>;
             case 8:
-                return [Rez.Strings.AodColor0, Rez.Strings.AodColor1, Rez.Strings.AodColor2, Rez.Strings.AodColor3, Rez.Strings.AodColor4] as Array<ResourceId>;
+                return [Rez.Strings.DataColor0, Rez.Strings.DataColor1, Rez.Strings.DataColor2, Rez.Strings.DataColor3] as Array<ResourceId>;
             case 9:
-                return [Rez.Strings.AodBrightness0, Rez.Strings.AodBrightness1, Rez.Strings.AodBrightness2] as Array<ResourceId>;
+                return [Rez.Strings.AodColor0, Rez.Strings.AodColor1, Rez.Strings.AodColor2, Rez.Strings.AodColor3, Rez.Strings.AodColor4] as Array<ResourceId>;
             case 10:
+                return [Rez.Strings.AodBrightness0, Rez.Strings.AodBrightness1, Rez.Strings.AodBrightness2] as Array<ResourceId>;
+            case 11:
                 return [Rez.Strings.RestoreDefaults0] as Array<ResourceId>;
         }
         return [Rez.Strings.Theme0, Rez.Strings.Theme1] as Array<ResourceId>;

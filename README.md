@@ -8,7 +8,7 @@ An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, and fēnix 7X
 
 | Check | Status |
 |---|---|
-| Automated tests (`npm test`, 67 tests) | **Passed**, in Node |
+| Automated tests (`npm test`, 74 tests) | **Passed**, in Node |
 | Monkey C source runs and draws correctly | **Passed**, in this project's own Node runtime |
 | Always-on display, all 720 minutes | **Passed**, in the same runtime. See `previews/aod-report.json` |
 | Compilation with Garmin's `monkeyc` | Passed for epix2 and fenix7x with SDK 9.3.1 |
@@ -61,7 +61,7 @@ Two phases swap every minute. Markers move sideways by more than their width. Ea
 
 ## Settings
 
-Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, battery/steps/hidden and its color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
+Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, logo or status row above the center, battery/steps/hidden below it, data color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
 
 On the watch, the system's watch face menu opens the same list. Each row opens full-screen previews drawn by the face's own code. UP/DOWN or a vertical swipe changes the option, START or a tap saves it, BACK leaves without saving.
 
@@ -73,7 +73,9 @@ On the watch, the system's watch face menu opens the same list. Each row opens f
 
 The watch decides at run time, so epix2 and fenix7x move from level 3 to level 2 when their firmware has `ViewLoop`. Without `getSettingsView()`, only the phone settings remain.
 
-`Config` is the only source of values, in this order: Garmin's editor for what it covers (theme and hands as one style, lower display, its color, seconds hand color), then the stored properties, then the default. A phone change is copied into the editor's active configuration, so the latest change wins. The menu leaves out what the editor covers and keeps the rest: markers, luminous color, seconds hand on/off, always-on and restore defaults.
+`Config` is the only source of values, in this order: Garmin's editor for what it covers (theme and hands as one style, lower display, data color, seconds hand color), then the stored properties, then the default. A phone change is copied into the editor's active configuration, so the latest change wins. **Status row.** "Upper display" can replace the logo with the battery, its percentage and, only while active, the do-not-disturb and alarm icons (`previews/status-row.png`). The battery fills with the charge. Icons and digits always share one color: the theme's, or "Data color". The values are read once a minute and whenever the face is shown again. The lower display draws the battery with the same `BatteryReadout`, so both look alike; steps have their own icon, and one accent line sits below the value. The dial images still contain the logo; a small piece of plain dial (`plate_*.png`) covers it. The icons are the SVG files in `assets/icons`, built into `IconFont`.
+
+The menu leaves out what the editor covers and keeps the rest: markers, luminous color, upper display, seconds hand on/off, always-on and restore defaults.
 
 **Add a setting:** one entry in `settingsModel()` in `tools/generate-themes.js`, then use `Settings.<NAME>` where it is drawn. The phone settings, menu, previews and validation follow.
 
@@ -90,7 +92,7 @@ source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey 
 | Engine file | Job |
 |---|---|
 | `WatchFaceEngine` | Builds the renderers, chooses active, always-on or partial drawing |
-| `DialRenderer`, `HandRenderer`, `ComplicationRenderer`, `AodRenderer` | Draw one part each |
+| `DialRenderer`, `StatusRenderer`, `BatteryReadout`, `HandRenderer`, `ComplicationRenderer`, `AodRenderer` | Draw one part each |
 | `Geometry` | Polygon rotation and color helpers |
 | `DeviceProfile` | Screen size and abilities of the watch |
 | `Config`, `FaceConfig` (`source/config`) | Reads, validates and stores settings; one set of values for drawing |

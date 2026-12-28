@@ -51,6 +51,13 @@
         </settingConfig>
     </setting>
 
+    <setting propertyKey="@Properties.UpperDisplay" title="@Strings.UpperDisplayTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.UpperDisplay0</listEntry>
+            <listEntry value="1">@Strings.UpperDisplay1</listEntry>
+        </settingConfig>
+    </setting>
+
     <setting propertyKey="@Properties.Complication" title="@Strings.ComplicationTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.Complication0</listEntry>

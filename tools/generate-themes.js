@@ -31,6 +31,9 @@ function themeFunction(t, ref) {
   return `    function ${t.id}(t as Theme, handStyle as Number) as Void {
         t.dials = [${Object.keys(t.markers.styles).map((s) => `Rez.Drawables.${dialId(t.id, s)}`).join(', ')}] as Array<ResourceId>;
         t.cap = Rez.Drawables.Cap${pascal(t.id)};
+        t.plate = Rez.Drawables.Plate${pascal(t.id)};
+        t.statusY = ${f(t.status.yR)};
+        t.iconGap = ${f(t.status.iconGapR)};
         t.lume = ${toMc(h.lume)};
         t.seconds = ${toMc(h.seconds)};
         t.secondShape = ${ref.second};
@@ -85,8 +88,9 @@ function settingsModel(themes) {
     { key: 'LumeColor', title: 'Luminous insert color', def: -1, options: colors(b.options.lumeColors) },
     { key: 'ShowSeconds', title: 'Show seconds hand', def: true, options: [['Shown', true], ['Hidden', false]] },
     { key: 'SecondsColor', title: 'Seconds hand color', def: -1, editor: true, options: colors(b.options.secondsColors) },
+    { key: 'UpperDisplay', title: 'Upper display', def: 0, options: [['Logo', 0], ['Battery and status', 1]] },
     { key: 'Complication', title: 'Lower display', def: 0, editor: true, options: [['Battery', 0], ['Steps', 1], ['Hidden', 2]] },
-    { key: 'DataColor', title: 'Lower display color', def: -1, editor: true, options: colors(b.options.dataColors) },
+    { key: 'DataColor', title: 'Data color', def: -1, editor: true, options: colors(b.options.dataColors) },
     { key: 'AodColor', title: 'Always-on color', def: -1, alwaysOn: true, options: colors(b.options.aodColors) },
     { key: 'AodBrightness', title: 'Always-on brightness', def: 100, alwaysOn: true, options: Object.entries(b.options.aodBrightness) },
     { key: 'RestoreDefaults', title: 'Restore defaults when saved', def: false, options: [['Restore all defaults', true]] },

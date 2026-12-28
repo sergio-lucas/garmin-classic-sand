@@ -19,6 +19,9 @@ module Themes {
     function sand(t as Theme, handStyle as Number) as Void {
         t.dials = [Rez.Drawables.DialSandApplied, Rez.Drawables.DialSandBaton, Rez.Drawables.DialSandSlim] as Array<ResourceId>;
         t.cap = Rez.Drawables.CapSand;
+        t.plate = Rez.Drawables.PlateSand;
+        t.statusY = -0.404;
+        t.iconGap = 0.022;
         t.lume = 0xFFF4DC;
         t.seconds = 0xB24115;
         t.secondShape = 0;
@@ -112,6 +115,9 @@ module Themes {
     function atlantic(t as Theme, handStyle as Number) as Void {
         t.dials = [Rez.Drawables.DialAtlanticApplied, Rez.Drawables.DialAtlanticBaton, Rez.Drawables.DialAtlanticSlim] as Array<ResourceId>;
         t.cap = Rez.Drawables.CapAtlantic;
+        t.plate = Rez.Drawables.PlateAtlantic;
+        t.statusY = -0.404;
+        t.iconGap = 0.022;
         t.lume = 0xF3FAFF;
         t.seconds = 0xE8894A;
         t.secondShape = 0;

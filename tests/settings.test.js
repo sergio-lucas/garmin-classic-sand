@@ -86,13 +86,13 @@ test('editor: its configuration wins over the stored settings', async () => {
   const w = await createWatch({ editor: editorConfig(steps), settings: { Theme: 0 } });
   const plain = await createWatch({ settings: { Theme: 1, HandStyle: 3, SecondsColor: 0xc4161c, DataColor: 0xfff4dc, Complication: 1 } });
   assert.ok(same(face(w), face(plain)));
-  assert.deepStrictEqual(keys(w, w.openSettings()), ['MarkerStyle', 'LumeColor', 'ShowSeconds', 'AodColor', 'AodBrightness', 'RestoreDefaults']);
+  assert.deepStrictEqual(keys(w, w.openSettings()), ['MarkerStyle', 'LumeColor', 'ShowSeconds', 'UpperDisplay', 'AodColor', 'AodBrightness', 'RestoreDefaults']);
 });
 test('editor: null configuration and null fields fall back to the stored settings', async () => {
   const plain = face(await createWatch({ settings: { Theme: 1 } }));
   const none = await createWatch({ editor: null, settings: { Theme: 1 } });
   assert.ok(same(face(none), plain));
-  assert.strictEqual(none.openSettings().items.length, 11, 'without a configuration the menu offers everything');
+  assert.strictEqual(none.openSettings().items.length, 12, 'without a configuration the menu offers everything');
   for (const fields of [{ complicationSettings: null, accentColor: null, complicationColor: null }, { complicationSettings: [null], accentColor: { color: null }, complicationColor: { color: null } }]) {
     assert.ok(same(face(await createWatch({ editor: { styleId: null, ...fields }, settings: { Theme: 1 } })), plain));
   }

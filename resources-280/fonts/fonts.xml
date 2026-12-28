@@ -2,4 +2,5 @@
 <fonts>
     <font id="DateFont" filename="date.fnt" antialias="true" />
     <font id="InfoFont" filename="info.fnt" antialias="true" />
+    <font id="IconFont" filename="icons.fnt" antialias="false" />
 </fonts>

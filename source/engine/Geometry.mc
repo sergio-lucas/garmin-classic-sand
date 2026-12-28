@@ -67,6 +67,12 @@ module Paint {
         }
     }
 
+    //! How far below the top of an icon its digits start, so that both look level. The digit font has
+    //! one more empty row below the digits than above. Whole pixels: the watch cuts off fractions.
+    function digitsBelowIcon(dc as Graphics.Dc, icons as Graphics.FontType, digits as Graphics.FontType) as Number {
+        return (dc.getFontHeight(icons) - dc.getFontHeight(digits) + 2) / 2;
+    }
+
     //! Set a translucent fill. Only call this when alphaSupported is true.
     function translucent(dc as Graphics.Dc, color as Number, alpha as Number) as Void {
         dc.setFill((alpha << 24) | color);
