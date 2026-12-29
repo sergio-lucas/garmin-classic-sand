@@ -24,11 +24,12 @@ function resourceDirs(device) {
 }
 
 async function loadResources(device) {
-  const rez = { Drawables: {}, Fonts: {}, Strings: {} }, properties = {};
+  const rez = { Drawables: {}, Fonts: {}, Strings: {}, JsonData: {} }, properties = {};
   for (const dir of resourceDirs(device)) for (const file of walkXml(path.join(ROOT, dir))) {
     const here = path.dirname(file);
     for (const b of readXml(file, 'bitmap')) rez.Drawables[b.id] = { kind: 'bitmap', id: b.id, image: await loadImage(path.join(here, b.filename)) };
     for (const s of readXml(file, 'string')) rez.Strings[s.id] = { kind: 'string', text: s.text };
+    for (const j of readXml(file, 'jsonData')) rez.JsonData[j.id] = { kind: 'json', text: j.text };
     for (const p of readXml(file, 'property')) properties[p.id] = p.type === 'boolean' ? p.text === 'true' : Number(p.text);
     for (const x of readXml(file, 'font')) rez.Fonts[x.id] = await loadFont(path.join(here, x.filename));
   }
@@ -61,7 +62,7 @@ function makeDcClass({ alpha, setColorResets, stats }) {
     setClip(x, y, w, h) { this.clip = [+x, +y, +w, +h]; }
     clearClip() { this.clip = null; }
     paint(fn) { stats.calls++; const c = this.ctx; c.save(); if (this.clip) { c.beginPath(); c.rect(...this.clip); c.clip(); stats.clipArea = Math.max(stats.clipArea, this.clip[2] * this.clip[3]); } fn(c); c.restore(); }
-    css(v) { const n = v === null ? (0xff000000 | this.fg) : v; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${(n >>> 24) / 255})`; }
+    css(v) { if (v === -1) return 'rgba(0,0,0,0)'; /* COLOR_TRANSPARENT, also what opaque white is as a Number */ const n = v === null ? (0xff000000 | this.fg) : v; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${(n >>> 24) / 255})`; }
     clear() { this.paint((c) => { c.fillStyle = this.css(0xff000000 | this.bg); c.fillRect(0, 0, this.canvas.width, this.canvas.height); }); }
     fillPolygon(p) {
       if (!Array.isArray(p) || p.length > 64 || p.length < 3) fail(`fillPolygon: ${p && p.length} points (limit 64)`);
@@ -105,11 +106,18 @@ function userInterface(views, stats, empty) {
   const Behavior = empty(['initialize', 'onSelect', 'onBack', 'onNextPage', 'onPreviousPage']);
   const top = () => views.at(-1);
   const ui = {
-    View: empty(['initialize', 'onUpdate']), Menu2, MenuItem, Menu2InputDelegate: empty(['initialize', 'onSelect']), BehaviorDelegate: Behavior,
+    View: empty(['initialize', 'onShow', 'onUpdate', 'onHide']), Menu2, MenuItem, Menu2InputDelegate: empty(['initialize', 'onSelect']), BehaviorDelegate: Behavior,
     Drawable: class { initialize(o) { Object.assign(this, o); return null; } draw() { return null; } },
     SLIDE_LEFT: 1, SLIDE_RIGHT: 2, SLIDE_UP: 3, SLIDE_DOWN: 4,
-    pushView: (view, delegate) => { views.push({ view, delegate }); return null; },
-    popView: () => { views.pop(); return null; },
+    pushView: (view, delegate) => { views.push({ view, delegate }); if (view.onShow) view.onShow(); return null; },
+    popView: () => { const { view } = views.pop(); if (view.onHide) view.onHide(); return null; },
+    ANIM_TYPE_EASE_IN: 1, ANIM_TYPE_EASE_OUT: 2,
+    animate: (object, property, type, start, stop, period, callback) => {
+      if (stats.lowPower) fail('WatchUi.animate() in low-power mode crashes a watch face');
+      if (+start === +stop) fail('Invalid Value: WatchUi.animate() needs a different start and stop'); // as Garmin's does
+      stats.animations.push({ object, property: property.name, start: +start, stop: +stop, period: +period, callback }); object[property.name] = new Flt(+start); return null;
+    },
+    cancelAllAnimations: () => { stats.animations.length = 0; return null; },
   };
   const press = (key) => top().delegate[{ next: 'onNextPage', previous: 'onPreviousPage', select: 'onSelect', back: 'onBack' }[key]]();
   Object.defineProperties(ui, { press: { value: press }, top: { value: top } });
@@ -121,11 +129,12 @@ function userInterface(views, stats, empty) {
  * state: { hour, min, sec, day, battery, steps, dnd, alarms }. amoled: false simulates a MIP watch.
  * editor: build with source-editor and give the watch
  * Garmin's watch face editor; pass its active configuration, or null for "none yet".
+ * freeMemory: a watch before API 4.0.0, where pictures share the app's memory and this much is left.
  */
-async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false } = {}) {
+async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false, noBuffers = false, freeMemory = null } = {}) {
   const { rez, properties } = await loadResources(device);
   const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, dnd: false, alarms: 0, ...state };
-  const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [] };
+  const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [], animations: [], timers: [], lowPower: false };
   const store = { ...properties };
   for (const [k, v] of Object.entries(settings)) { if (!(k in store)) fail(`unknown setting ${k}`); store[k] = v; }
   const Dc = makeDcClass({ alpha, setColorResets, stats });
@@ -146,20 +155,28 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     },
     WatchUi: {
       ...ui, WatchFace, WatchFaceDelegate: class extends empty(['initialize', 'onPowerBudgetExceeded']) { setSelectedComplication(id) { stats.selected = id; return null; } }, requestUpdate: () => { stats.updatesRequested++; return null; },
-      loadResource: (r) => { stats.loads++; return !r ? fail('loadResource: no such resource') : r.kind === 'bitmap' ? new Bitmap(r) : r.kind === 'font' ? r : r.text; },
+      loadResource: (r) => { stats.loads++; return !r ? fail('loadResource: no such resource') : r.kind === 'bitmap' ? new Bitmap(r) : r.kind === 'font' ? r : r.kind === 'json' ? JSON.parse(r.text.replace(/-?\d+\.\d+/g, '{"float":$&}'), (_, v) => (v && v.float !== undefined ? f(v.float) : v)) : r.text; },
     },
     Graphics: {
       Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_LEFT: 2, TEXT_JUSTIFY_VCENTER: 4, ARC_COUNTER_CLOCKWISE: 0, ARC_CLOCKWISE: 1, BufferedBitmap,
-      createBufferedBitmap: (o) => ({ get: () => new BufferedBitmap(o) }),
+      createBufferedBitmap: (o) => (noBuffers ? (() => { throw mcError('graphics pool is full'); })() : { get: () => new BufferedBitmap(o) }),
+    },
+    Timer: {
+      Timer: class {
+        initialize() { return null; }
+        start(callback, time, repeat) { if (stats.lowPower) fail('Timer.start() in low-power mode crashes a watch face'); this.stop(); stats.timers.push({ timer: this, callback, left: +time, time: +time, repeat }); return null; }
+        stop() { stats.timers = stats.timers.filter((t) => t.timer !== this); return null; }
+      },
     },
     System: {
       getClockTime: () => ({ hour: st.hour, min: st.min, sec: st.sec }),
       getDeviceSettings: () => ({ requiresBurnInProtection: amoled, doNotDisturb: st.dnd, alarmCount: st.alarms }),
-      getSystemStats: () => { stats.sensorReads++; return { battery: f(st.battery) }; },
+      getSystemStats: () => { stats.sensorReads++; return { battery: f(st.battery), freeMemory }; },
     },
     ActivityMonitor: { getInfo: () => { stats.sensorReads++; return { steps: st.steps }; } },
     Time: { now: () => ({}), FORMAT_SHORT: 0, Gregorian: { info: () => ({ day: st.day }) } },
   };
+  if (freeMemory !== null) delete toybox.Graphics.createBufferedBitmap;
   const configs = { active: editor || null };
   if (editor !== undefined) {
     class ComplicationId { constructor(type) { this.type = type; } getType() { return this.type; } }
@@ -181,7 +198,7 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     app, view, delegate, dc, canvas, stats, store, configs, views, toybox, program, state: st,
     set(next) { Object.assign(st, next); return this; },
     settings(next) { Object.assign(store, next); app.onSettingsChanged(); return this; },
-    sleep(on = true) { on ? view.onEnterSleep() : view.onExitSleep(); return this; },
+    sleep(on = true) { stats.lowPower = on; on ? view.onEnterSleep() : view.onExitSleep(); return this; },
     draw() { view.onUpdate(dc); return canvas; },
     partial() { view.onPartialUpdate(dc); return canvas; },
     /** Open the on-watch settings the way the system does. */
@@ -190,8 +207,24 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     choose(key) { const { view: menu, delegate: input } = views[0]; const row = menu.items.find((r) => r.id === program.globals.Settings.KEYS.indexOf(key)) || fail(`${key} is not in the menu`); input.onSelect(row); return this; },
     /** next, previous, select or back, sent to the view on top. */
     press(key) { ui.press(key); return this; },
-    /** Draw the preview on top and return the option name shown on it. */
-    preview() { stats.texts.length = 0; ui.top().view.onUpdate(dc); return stats.texts.at(-1); },
+    /** Move running animations to this many seconds after their start, and end the finished ones. */
+    animateTo(seconds) {
+      for (const a of [...stats.animations]) {
+        const t = Math.min(1, seconds / a.period), k = 1 - (1 - t) ** 2;
+        a.object[a.property] = f(a.start + (a.stop - a.start) * k);
+        if (t === 1) { stats.animations.splice(stats.animations.indexOf(a), 1); if (a.callback) a.callback.invoke(); }
+      }
+      return this;
+    },
+    /** Let this many milliseconds pass for the running timers. */
+    wait(ms) {
+      for (const t of [...stats.timers]) { t.left -= ms; if (t.left <= 0) { if (t.repeat) t.left = t.time; else stats.timers.splice(stats.timers.indexOf(t), 1); t.callback.invoke(); } }
+      return this;
+    },
+    /** One update of the preview on top, whatever its animations have reached. */
+    frame() { stats.texts.length = 0; ui.top().view.onUpdate(dc); return stats.texts.at(-1); },
+    /** Finish the animations, draw the preview on top and return the option name shown on it. */
+    preview() { this.animateTo(9); stats.texts.length = 0; ui.top().view.onUpdate(dc); return stats.texts.at(-1); },
     pixels() { return dc.ctx.getImageData(0, 0, size, size).data; },
   };
 }

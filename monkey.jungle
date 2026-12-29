@@ -9,6 +9,8 @@ base.resourcePath = resources
 # 416x416
 epix2.resourcePath = $(epix2.resourcePath);resources-416
 epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-416
+# 240x240, 64-color MIP
+fenix6spro.resourcePath = $(fenix6spro.resourcePath);resources-240
 # 280x280, 64-color MIP
 fenix7x.resourcePath = $(fenix7x.resourcePath);resources-280
 

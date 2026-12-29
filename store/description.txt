@@ -27,7 +27,7 @@ On the watch: open the watch face menu and customize Classic Sand. You see each 
 On the phone: open Classic Sand in the Connect IQ app and go to its settings.
 
 GOOD TO KNOW
-• On watches with a 64-color MIP display the dial uses simplified, high-contrast colors, so it looks different from the AMOLED pictures shown here.
+• On watches with a 64-color MIP display the same dial is drawn with 64 colors, so it looks a little grainier than the AMOLED pictures shown here.
 • No special permissions are needed.
 
 Found a problem or have an idea? Please send a message through "Contact Developer" and mention your watch model.

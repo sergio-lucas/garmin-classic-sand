@@ -19,11 +19,11 @@ class HandRenderer {
     //! @param height How far the hand floats above the dial. Scales its shadow offset.
     function initialize(profile as DeviceProfile, theme as Theme, shape as Number, height as Float, lume as Number) {
         var layers = Shapes.hand(shape);
-        _source = new [Shapes.LAYER_COUNT] as Array< Array<Float> >;
+        _source = layers;
         _points = new [Shapes.LAYER_COUNT] as Array< Array<Graphics.Point2D> >;
         for (var i = 0; i < Shapes.LAYER_COUNT; i++) {
-            _source[i] = Geometry.scale(layers[i], profile.radius);
-            _points[i] = Geometry.buffer(layers[i]);
+            layers[i] = Geometry.scale(layers[i], profile.radius);
+            _points[i] = Geometry.sharedBuffer(layers[i]);
         }
         _theme = theme;
         _cx = profile.cx;

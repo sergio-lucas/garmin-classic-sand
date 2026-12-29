@@ -42,8 +42,8 @@ class ComplicationRenderer {
         _infoReach = (0.30 * profile.radius).toNumber(); // half the width of the steps icon and five digits
         _iconGap = (theme.iconGap * profile.radius + 0.5).toNumber();
         _dateFont = WatchUi.loadResource(Rez.Fonts.DateFont) as Graphics.FontType;
-        _infoFont = WatchUi.loadResource(Rez.Fonts.InfoFont) as Graphics.FontType;
-        _icons = WatchUi.loadResource(Rez.Fonts.IconFont) as Graphics.FontType;
+        _infoFont = profile.infoFont;
+        _icons = profile.icons;
         _battery = new BatteryReadout(_icons, _infoFont, _iconGap);
         var radius = profile.radius;
         _cy = profile.cy;

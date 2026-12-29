@@ -224,33 +224,17 @@ function paintDateWindow(ctx, t, W, mip) {
   p.fill(box(2 / 208), css(bg));
 }
 
-// Solid panel colors keep the large reflective surface free of dither noise.
-function paintMipBase(ctx, t, W) {
-  const R = W / 2, sand = t.id === 'sand';
-  const face = sand ? '#ffffaa' : '#000055';
-  const rim = sand ? '#555500' : '#55aaaa';
-  ctx.fillStyle = face;
-  ctx.fillRect(0, 0, W, W);
-  for (const radius of [0.994, t.dial.chapterRing.radiusR]) {
-    ctx.beginPath();
-    ctx.arc(R, R, R * radius, 0, TAU);
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = W / 280;
-    ctx.stroke();
-  }
-}
-
 /** Render every marker style of a theme at one size. The shaded base is computed once and reused. mip: 64-color panel. */
 function renderDials(t, size, { mip = false } = {}) {
   const k = t.build.supersample, W = size * k, base = createCanvas(W, W);
-  (mip ? paintMipBase : t.dial.finish === 'brushed' ? paintBrushed : paintBase)(base.getContext('2d'), t, W);
+  (t.dial.finish === 'brushed' ? paintBrushed : paintBase)(base.getContext('2d'), t, W);
   paintTicks(base.getContext('2d'), t, W);
   const out = {};
   for (const id of Object.keys(t.markers.styles)) {
     const c = createCanvas(W, W), ctx = c.getContext('2d');
     ctx.drawImage(base, 0, 0);
     paintBatons(ctx, t, W, id); paintNumerals(ctx, t, W, id, mip); paintEmblem(ctx, t, W, mip); paintDateWindow(ctx, t, W, mip);
-    out[id] = toCanvas(downsample(c, k), { palette: mip ? 'mip64' : 'rgb565', dither: !mip });
+    out[id] = toCanvas(downsample(c, k), { palette: mip ? 'mip64' : 'rgb565' });
   }
   return out;
 }
@@ -261,11 +245,11 @@ function renderDials(t, size, { mip = false } = {}) {
  */
 function renderPlate(t, size, { mip = false } = {}) {
   const k = t.build.supersample, W = size * k, c = createCanvas(W, W);
-  (mip ? paintMipBase : t.dial.finish === 'brushed' ? paintBrushed : paintBase)(c.getContext('2d'), t, W);
+  (t.dial.finish === 'brushed' ? paintBrushed : paintBase)(c.getContext('2d'), t, W);
   const w = 2 * Math.round(0.24 * size / 2), h = 2 * Math.round(0.118 * size / 2);
   const x = (size - w) / 2, y = Math.floor(size / 2 + t.status.yR * size / 2 + 0.5) - h / 2;
   const cut = createCanvas(w * k, h * k); cut.getContext('2d').drawImage(c, -x * k, -y * k);
-  return toCanvas(downsample(cut, k), { palette: mip ? 'mip64' : 'rgb565', dither: !mip, x, y });
+  return toCanvas(downsample(cut, k), { palette: mip ? 'mip64' : 'rgb565', x, y });
 }
 
 /** Center cap with its own soft shadow, transparent background. MIP panels cannot blend, so there it has hard edges and no shadow. */

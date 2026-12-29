@@ -24,6 +24,19 @@ class FaceConfig {
         return _values[setting] as Boolean;
     }
 
+    //! True if any of these settings has another value in the other configuration, or there is none.
+    function differs(other as FaceConfig?, settings as Array<Number>) as Boolean {
+        if (other == null) {
+            return true;
+        }
+        for (var i = 0; i < settings.size(); i++) {
+            if (!(get(settings[i]) as Object).equals(other.get(settings[i]))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     //! The chosen color, or the theme's color if the user has not picked one.
     function colorOr(setting as Number, themeColor as Number) as Number {
         var value = number(setting);

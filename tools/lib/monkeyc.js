@@ -59,7 +59,7 @@ const METHODS = {
   },
   bool: { equals: (v, o) => v === o },
   str: { toNumber: (v) => (/^\s*-?\d+/.test(v) ? parseInt(v, 10) : null), length: (v) => v.length, toString: (v) => v },
-  arr: { size: (v) => v.length, indexOf: (v, x) => v.findIndex((y) => bin('==', y, x)) },
+  arr: { size: (v) => v.length, add: (v, x) => { v.push(x); return v; }, indexOf: (v, x) => v.findIndex((y) => bin('==', y, x)) },
 };
 function call(obj, name, args) {
   if (obj === null || obj === undefined) fail(`method "${name}" called on null`);
@@ -95,6 +95,7 @@ function isA(v, cls) {
 
 // Runtime check of "as Type" declarations. Names that are not listed are looked up as classes.
 const KNOWN = {
+  Method: (v) => typeof v?.invoke === 'function',
   Number: (v) => isNum(v), Float: (v) => v instanceof Flt && !v.dbl, Double: (v) => v instanceof Flt && v.dbl,
   Numeric: numeric, Boolean: (v) => typeof v === 'boolean', String: (v) => typeof v === 'string', Null: (v) => v === null,
   Array: Array.isArray, Object: (v) => v !== null, Void: () => true, Dictionary: (v) => v !== null && typeof v === 'object',
@@ -212,6 +213,7 @@ function load(root, toybox, rez, files, exclude = []) {
             if (cls && o.type === 'Identifier' && o.name === superName(cls) && !local(o.name)) return `$super.prototype.${c.property.name}.apply(this,${args})`;
             return `$call(${E(o)},${JSON.stringify(c.property.name)},${args})`;
           }
+          if (c.name === 'method' && cls) return `$method(this,${args})`;
           const r = ident(c.name, n), dot = r.lastIndexOf('.');
           return `$call(${r.slice(0, dot)},${JSON.stringify(r.slice(dot + 1))},${args})`;
         }
@@ -268,7 +270,7 @@ function load(root, toybox, rez, files, exclude = []) {
   const seti = (o, i, v) => (o[at(o, i)] = v);
   const env = {
     $g: globals, $rez: rez, $tb: toybox, $api: api, $F: Flt, $bin: bin, $neg: neg, $call: call, $get: get, $idx: (o, i) => o[at(o, i)], $seti: seti, $setp: setProp,
-    $has: has, $b: bool, $is: isA, $sym: (n) => new Sym(n), $key: (k) => (k instanceof Sym ? k.name : k), $int: (v) => (isNum(v) ? v : fail('array size must be Number')),
+    $has: has, $b: bool, $is: isA, $sym: (n) => new Sym(n), $key: (k) => (k instanceof Sym ? k.name : k), $method: (o, [s]) => ({ invoke: () => call(o, s.name, []) }), $int: (v) => (isNum(v) ? v : fail('array size must be Number')),
     $t: checkType, $specs: specs,
   };
   const run = (code, extra = {}) => { const e = { ...env, ...extra }; try { return new Function(...Object.keys(e), `"use strict";return ${code}`)(...Object.values(e)); } catch (x) { x.message += `\n--- ${code.slice(0, 400)}`; throw x; } };

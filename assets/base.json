@@ -2,7 +2,7 @@
   "id": "base",
   "abstract": true,
   "name": "Base",
-  "build": { "supersample": 4, "seed": 20260, "sizes": [416, 390, 454, 280] },
+  "build": { "supersample": 4, "seed": 20260, "sizes": [416, 390, 454, 280, 240] },
   "dial": {
     "base": "#D8D0C4",
     "highlight": "#FFF6E6",

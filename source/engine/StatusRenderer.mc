@@ -27,13 +27,13 @@ class StatusRenderer {
     //! @param color Digits and icons share it, so they always match.
     function initialize(profile as DeviceProfile, theme as Theme, color as Number) {
         _plate = WatchUi.loadResource(theme.plate as ResourceId) as Graphics.BitmapType;
-        _icons = WatchUi.loadResource(Rez.Fonts.IconFont) as Graphics.FontType;
+        _icons = profile.icons;
         _cx = profile.cx;
         _y = profile.cy + theme.statusY * profile.radius;
         _plateX = (profile.width - _plate.getWidth()) / 2;
         _plateY = (_y + 0.5).toNumber() - _plate.getHeight() / 2;
         _gap = (theme.iconGap * profile.radius + 0.5).toNumber();
-        _battery = new BatteryReadout(_icons, WatchUi.loadResource(Rez.Fonts.InfoFont) as Graphics.FontType, _gap);
+        _battery = new BatteryReadout(_icons, profile.infoFont, _gap);
         _color = profile.ink(color);
         _lineColor = theme.infoLine;
     }

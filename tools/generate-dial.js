@@ -17,6 +17,21 @@ const write = (file, data) => { const p = path.join(ROOT, file); fs.mkdirSync(pa
 
 /** Screen sizes used by 64-color MIP watches. AMOLED watches start at 360 pixels. */
 const isMip = (size) => size <= 280;
+/** Watches with these screens keep pictures in the app's own small memory. With 16 colors a dial takes half a byte per pixel. */
+const isTight = (size) => size <= 260;
+
+/** Reduce a picture to its `max` most common colors; the rest become the nearest of them. Returns the colors as RRGGBB. */
+function limitColors(canvas, max) {
+  const ctx = canvas.getContext('2d'), img = ctx.getImageData(0, 0, canvas.width, canvas.height), d = img.data, count = new Map();
+  const at = (p) => (d[p] << 16) | (d[p + 1] << 8) | d[p + 2], rgb = (c) => [c >> 16, (c >> 8) & 255, c & 255];
+  for (let p = 0; p < d.length; p += 4) count.set(at(p), (count.get(at(p)) || 0) + 1);
+  const keep = [...count.keys()].sort((a, b) => count.get(b) - count.get(a) || a - b).slice(0, max);
+  const far = (a, b) => rgb(a).reduce((s, v, i) => s + (v - rgb(b)[i]) ** 2, 0);
+  const to = new Map([...count.keys()].map((c) => [c, keep.includes(c) ? c : keep.reduce((m, k) => (far(k, c) < far(m, c) ? k : m))]));
+  for (let p = 0; p < d.length; p += 4) [d[p], d[p + 1], d[p + 2]] = rgb(to.get(at(p)));
+  ctx.putImageData(img, 0, 0);
+  return keep.map((c) => c.toString(16).padStart(6, '0').toUpperCase());
+}
 
 /** AngelCode BMFont: text .fnt plus a greyscale page. Line height equals digit height, so centering is exact. */
 function bitmapFont(file, chars, capHeight, weight) {
@@ -86,19 +101,21 @@ async function main(sizes) {
   for (const size of sizes || base.build.sizes) {
     const dir = `resources-${size}`, rows = [], panel = { mip: isMip(size) };
     // packingFormat="png" is lossless; MIP watches do not support the attribute. The images are already dithered to the panel's colors, so dithering is off.
-    const row = (id, file) => rows.push(`    <bitmap id="${id}" filename="${file}"${panel.mip ? '' : ' packingFormat="png"'} dithering="none" />`);
+    const row = (id, file, colors) => rows.push(`    <bitmap id="${id}" filename="${file}"${panel.mip ? '' : ' packingFormat="png"'} dithering="none"${colors
+      ? `>\n        <palette disableTransparency="true">\n${colors.map((c) => `            <color>${c}</color>\n`).join('')}        </palette>\n    </bitmap>` : ' />'}`);
     for (const t of themes) {
       const dials = renderDials(t, size, panel);
       for (const [style, c] of Object.entries(dials)) {
-        const file = `dial_${t.id}_${style}.png`;
-        write(`${dir}/drawables/${file}`, fromCanvas(c, 3)); row(dialId(t.id, style), file);
+        const file = `dial_${t.id}_${style}.png`, colors = isTight(size) ? limitColors(c, 16) : null;
+        write(`${dir}/drawables/${file}`, fromCanvas(c, 3)); row(dialId(t.id, style), file, colors);
         if (size === 416 && t === base && style === Object.keys(dials)[0]) {
           write('resources/drawables/launcher_icon.png', launcherIcon(t, c).toBuffer('image/png'));
           write('resources/drawables/drawables.xml', `${NOTE}<drawables>\n    <bitmap id="LauncherIcon" filename="launcher_icon.png" />\n</drawables>\n`);
         }
       }
       write(`${dir}/drawables/cap_${t.id}.png`, renderCap(t, size, panel).toBuffer('image/png')); row(`Cap${pascal(t.id)}`, `cap_${t.id}.png`);
-      write(`${dir}/drawables/plate_${t.id}.png`, fromCanvas(renderPlate(t, size, panel), 3)); row(`Plate${pascal(t.id)}`, `plate_${t.id}.png`);
+      const plate = renderPlate(t, size, panel), colors = isTight(size) ? limitColors(plate, 16) : null;
+      write(`${dir}/drawables/plate_${t.id}.png`, fromCanvas(plate, 3)); row(`Plate${pascal(t.id)}`, `plate_${t.id}.png`, colors);
     }
     write(`${dir}/drawables/drawables.xml`, `${NOTE}<drawables>\n${rows.join('\n')}\n</drawables>\n`);
     const plan = fontPlan(base, size);
@@ -110,4 +127,4 @@ async function main(sizes) {
   }
 }
 if (require.main === module) main(process.argv.slice(2).map(Number).filter(Boolean).length ? process.argv.slice(2).map(Number) : null);
-module.exports = { main, fontPlan };
+module.exports = { main, fontPlan, limitColors };

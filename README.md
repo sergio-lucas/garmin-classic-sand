@@ -1,6 +1,6 @@
 # Classic Sand
 
-An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, and fēnix 7X, 280×280 MIP, built on a small reusable watch face engine.
+An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, fēnix 7X, 280×280 MIP, and fēnix 6S Pro, 240×240 MIP, built on a small reusable watch face engine.
 
 ![Active and always-on](previews/presentation.png)
 
@@ -8,11 +8,11 @@ An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, and fēnix 7X
 
 | Check | Status |
 |---|---|
-| Automated tests (`npm test`, 73 tests) | **Passed**, in Node |
+| Automated tests (`npm test`, 93 tests) | **Passed**, in Node |
 | Monkey C source runs and draws correctly | **Passed**, in this project's own Node runtime |
 | Always-on display, all 720 minutes | **Passed**, in the same runtime. See `previews/aod-report.json` |
-| Compilation with Garmin's `monkeyc` | Passed for epix2, epix2pro47mm and fenix7x with SDK 9.3.1 |
-| Garmin simulator | Checked fēnix 7X and epix Gen 2, including epix Always-Active, before the dial redesign shown in `previews/before-after.png`. After it: starting, the on-watch settings and saving, see below. Always-Active not repeated |
+| Compilation with Garmin's `monkeyc` | Passed for epix2, epix2pro47mm, fenix6spro and fenix7x with SDK 9.3.1 |
+| Garmin simulator | Checked fēnix 7X and epix Gen 2, including epix Always-Active, before the dial redesign shown in `previews/before-after.png`. After it: starting, the on-watch settings and saving, see below. Always-Active not repeated. fēnix 6S Pro: starting and the on-watch settings, with the options that need the most memory |
 | A real watch | **Not done** |
 
 The Node runtime (`tools/lib/monkeyc.js`) runs the real `.mc` files and is strict about types, array bounds and unknown APIs. It is not Garmin's compiler, so it can miss compiler errors, memory limits and drawing differences.
@@ -63,7 +63,9 @@ Two phases swap every minute. Markers move sideways by more than their width. Ea
 
 Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, logo or status row above the center, battery/steps/hidden below it, data color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
 
-On the watch, the system's watch face menu opens the same list. Each row opens a full-screen preview drawn by the face's own code. UP/DOWN or a vertical swipe changes the option in place: only the part being set changes, the rest of the face stands still, and an arc on the left shows the position. It is one screen on purpose, because the system's `ViewLoop` slides the whole face. START or a tap saves it, BACK leaves without saving.
+On the watch, the system's watch face menu opens the same list. Each row opens a full-screen preview drawn by the face's own code. UP/DOWN or a vertical swipe changes the option in place: only the part being set changes, the rest of the face stands still, and an arc on the left shows the position, drawn to match the one in Garmin's own watch face list. It is one screen on purpose, because the system's `ViewLoop` slides the whole face.
+
+A preview has two independent parts. `PreviewFrames` keeps the finished picture of the option and of the one before it; the new option appears from the center outward (0.25 s), and because both pictures are equal outside the part being set, only that part is seen to change. A theme changes the whole dial, so it switches at once. `PreviewOverlay` moves the arc's mark and the name; the mark is as long as one option's share of the arc, so it is long for two options and short for many. The arc leaves 3 seconds after the last press and comes back with the next one. The face is drawn once per option, not once per animation step. Options switch at once where there is no memory for the pictures or the watch is in low-power mode. Animations use `WatchUi.animate()` and exist only in the settings; the face and the Always-On Display never start one. START or a tap saves it, BACK leaves without saving.
 
 | Level | Used when | Tested |
 |---|---|---|
@@ -83,19 +85,22 @@ The menu leaves out what the editor covers and keeps the rest: markers, luminous
 ```
 assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.mc and Settings.mc, resources/ (settings, strings),
                                                  source-editor/EditorTable.mc, resources-editor/
-              ──> tools/generate-hands.js  ──> source/generated/Shapes.mc
-              ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280 (dials, caps, fonts)
+              ──> tools/generate-hands.js  ──> resources/shapes, source/generated/Shapes.mc
+              ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280, -240 (dials, caps, fonts)
 source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey C code itself)
 ```
+
+Each renderer is a layer. When a setting changes, `WatchFaceEngine.show()` rebuilds only the layers that depend on it and keeps the rest. The dial background, hour markers and numerals share one picture per theme and marker style, because the soft shadows are painted into the dial.
 
 | Engine file | Job |
 |---|---|
 | `WatchFaceEngine` | Builds the renderers, chooses active, always-on or partial drawing |
 | `DialRenderer`, `StatusRenderer`, `BatteryReadout`, `HandRenderer`, `ComplicationRenderer`, `AodRenderer` | Draw one part each |
+| `CapRenderer` (in `DialRenderer.mc`) | Center cap |
 | `Geometry` | Polygon rotation and color helpers |
 | `DeviceProfile` | Screen size and abilities of the watch |
 | `Config`, `FaceConfig` (`source/config`) | Reads, validates and stores settings; one set of values for drawing |
-| `SettingsMenu`, `OptionPages` (`source/settings`) | On-watch menu and previews |
+| `SettingsMenu`, `OptionPages`, `PreviewFrames`, `PreviewOverlay` (`source/settings`) | On-watch menu, previews, their pictures, the arc and name |
 | `NativeEditor` (`source-editor`, empty version in `source-basic`) | Garmin's watch face editor |
 | `Theme` | The values a theme provides |
 
@@ -134,13 +139,15 @@ To make a new hand shape, add it to `silhouettes` in `base.json` and refer to it
 
 ## Add another watch
 
-Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 pixels (MIP, used by `fenix7x`). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
+Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 and 240 pixels (MIP, used by `fenix7x` and `fenix6spro`). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
 
 A watch with Garmin's watch face editor also needs `source-editor` and `resources-editor` in `monkey.jungle` (example there) and the `ComplicationSubscriber` permission in `manifest.xml`, because `Complications.Id` requires it.
 
 For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`.
 
-The minute hand and its shadow advance once per minute in every mode. MIP watches use a separate path with partial updates for the seconds hand. Sizes up to 280 pixels are generated in the 64 colors those screens can show.
+The minute hand and its shadow advance once per minute in every mode. MIP watches use a separate path with partial updates for the seconds hand. Sizes up to 280 pixels are generated in the 64 colors those screens can show: the same brushed dial as on AMOLED, with blue-noise dithering between the panel's colors (`noise()` in `tools/lib/raster.js`), and solid black or white numerals, emblem and data so they stay sharp.
+
+Watches before API 4.0.0, such as the fēnix 6 series, keep pictures in the app's own memory (96 KB on `fenix6spro`). Three things make the face fit there: hand shapes and color ramps are JSON resources instead of code, dials for screens up to 260 pixels have at most 16 colors, and there are no full-screen buffers. Without those, the seconds hand is hidden while the watch sleeps, and options in the settings switch without the transition.
 
 ## Fonts
 

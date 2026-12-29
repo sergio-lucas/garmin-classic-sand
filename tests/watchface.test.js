@@ -79,7 +79,7 @@ test('drawing order: dial, complications, hour hand, minute hand, seconds hand, 
   spy('DialRenderer', 'draw', () => 'dial'); spy('ComplicationRenderer', 'draw', () => 'complications');
   const seen = []; const hand = (kind) => (h) => { if (!seen.includes(h)) seen.push(h); return `${['hour', 'minute'][seen.indexOf(h)]} ${kind}`; };
   spy('HandRenderer', 'drawShadow', hand('shadow')); spy('HandRenderer', 'draw', hand('hand'));
-  spy('SecondsRenderer', 'draw', () => 'seconds'); spy('DialRenderer', 'drawCap', () => 'cap');
+  spy('SecondsRenderer', 'draw', () => 'seconds'); spy('CapRenderer', 'draw', () => 'cap');
   w.draw();
   assert.deepStrictEqual(log, ['dial', 'complications', 'hour shadow', 'hour hand', 'minute shadow', 'minute hand', 'seconds', 'cap']);
 });
@@ -112,9 +112,9 @@ test('older watches without alpha support still draw', async () => { shot(await 
 test('artwork for the other screen sizes loads and draws', async () => {
   for (const [device, size] of [['epix2pro42mm', 390], ['epix2pro51mm', 454]]) shot(await createWatch({ device, size }));
 });
-test('fenix7x: 280x280 MIP artwork draws and uses only the 64 panel colors', async () => {
-  for (const Theme of [0, 1]) shot(await createWatch({ device: 'fenix7x', size: 280, amoled: false, settings: { Theme } }));
-  const dir = path.join(ROOT, 'resources-280/drawables');
+for (const [device, size] of [['fenix7x', 280], ['fenix6spro', 240]]) test(`${device}: ${size}x${size} MIP artwork draws and uses only the 64 panel colors`, async () => {
+  for (const Theme of [0, 1]) shot(await createWatch({ device, size, amoled: false, settings: { Theme } }));
+  const dir = path.join(ROOT, `resources-${size}/drawables`);
   for (const b of readXml(path.join(dir, 'drawables.xml'), 'bitmap')) {
     const img = await loadImage(path.join(dir, b.filename)), c = createCanvas(img.width, img.height), ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0);
@@ -123,6 +123,38 @@ test('fenix7x: 280x280 MIP artwork draws and uses only the 64 panel colors', asy
       if (d[i + 3] === 0) continue;
       assert.ok(d[i + 3] === 255 && d[i] % 85 === 0 && d[i + 1] % 85 === 0 && d[i + 2] % 85 === 0, `${b.id}: color outside the palette`);
     }
+  }
+});
+test('fenix6spro: every dial fits in 16 colors, listed in its palette, so it takes half the memory', async () => {
+  const dir = path.join(ROOT, 'resources-240/drawables'), xml = fs.readFileSync(path.join(dir, 'drawables.xml'), 'utf8');
+  const blocks = [...xml.matchAll(/filename="((?:dial|plate)_\w+\.png)"[^>]*>\s*<palette disableTransparency="true">([\s\S]*?)<\/palette>/g)];
+  assert.strictEqual(blocks.length, 8);
+  for (const [, file, list] of blocks) {
+    const colors = new Set([...list.matchAll(/<color>(\w{6})</g)].map((m) => m[1])), img = await loadImage(path.join(dir, file)), c = createCanvas(img.width, img.height), ctx = c.getContext('2d');
+    assert.ok(colors.size <= 16, file); ctx.drawImage(img, 0, 0); const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4) assert.ok(colors.has(((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).padStart(6, '0').toUpperCase()), file);
+  }
+});
+test('fenix6spro: without memory for a second picture the face draws, and asleep it has no seconds hand', async () => {
+  const watch = { device: 'fenix6spro', size: 240, amoled: false };
+  const low = await createWatch({ ...watch, freeMemory: 60000 }), high = await createWatch({ ...watch, freeMemory: 90000 });
+  assert.strictEqual(diff(shot(low), shot(high)), 0);
+  assert.strictEqual(diff(shot(low.sleep()), shot(await createWatch({ ...watch, settings: { ShowSeconds: false } }))), 0);
+  const still = shot(low); low.set({ sec: 50 }).partial(); assert.strictEqual(diff(still, Uint8ClampedArray.from(low.pixels())), 0);
+  assert.ok(diff(shot(high.sleep()), still) > 0, 'with memory the seconds hand keeps moving');
+});
+test('the MIP dial keeps the colors and the reflections of the AMOLED dial', async () => {
+  const lin = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4;
+  // Average light of a square around a point given in dial radii
+  const light = async (size, id, [x, y]) => {
+    const img = await loadImage(path.join(ROOT, `resources-${size}/drawables/dial_${id}_applied.png`)), h = Math.round(size * 0.04), c = createCanvas(2 * h, 2 * h), ctx = c.getContext('2d');
+    ctx.drawImage(img, h - size / 2 * (1 + x), h - size / 2 * (1 + y)); const d = ctx.getImageData(0, 0, 2 * h, 2 * h).data, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (const k of [0, 1, 2]) sum[k] += lin(d[i + k]) / (4 * h * h);
+    return sum;
+  };
+  for (const id of ['sand', 'atlantic']) for (const at of [[0.35, -0.35], [-0.35, -0.3], [-0.35, 0.35], [0.4, 0.3], [0, 0.5]]) {
+    const amoled = await light(416, id, at);
+    for (const size of [280, 240]) { const mip = await light(size, id, at); for (const k of [0, 1, 2]) assert.ok(Math.abs(mip[k] - amoled[k]) < 0.035, `${size} ${id} ${at}: ${mip} and ${amoled}`); }
   }
 });
 test('every manifest product has artwork in monkey.jungle', () => {
@@ -135,7 +167,7 @@ test('every string, property, font and bitmap the code and settings refer to exi
   const strings = ids('resources/strings/strings.xml', 'string'), props = ids('resources/settings/properties.xml', 'property');
   for (const [, s] of settings.matchAll(/@Strings\.(\w+)/g)) assert.ok(strings.has(s), s);
   for (const [, s] of settings.matchAll(/@Properties\.(\w+)/g)) assert.ok(props.has(s), s);
-  for (const size of [416, 390, 454, 280]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
+  for (const size of [416, 390, 454, 280, 240]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
 });
 
 test('minute hand and shadow stay still until the minute changes', async () => {

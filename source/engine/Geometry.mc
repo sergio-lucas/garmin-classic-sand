@@ -6,6 +6,7 @@ import Toybox.Math;
 //! +x is right of the hand and +y points from the dial center to the tip.
 module Geometry {
     const TWO_PI = 6.2831853;
+    var _shared as Array< Array<Graphics.Point2D> > = [] as Array< Array<Graphics.Point2D> >;
 
     //! Copy a flat polygon, scaled from radius fractions to pixels.
     function scale(source as Array<Float>, factor as Float) as Array<Float> {
@@ -23,6 +24,19 @@ module Geometry {
         for (var i = 0; i < count; i++) {
             result[i] = [0.0, 0.0] as Graphics.Point2D;
         }
+        return result;
+    }
+
+    //! Like buffer(), but polygons with the same number of points get the same one. For polygons that
+    //! are drawn right after transform(), so the points do not have to stay.
+    function sharedBuffer(source as Array<Float>) as Array<Graphics.Point2D> {
+        for (var i = 0; i < _shared.size(); i++) {
+            if (_shared[i].size() == source.size() / 2) {
+                return _shared[i];
+            }
+        }
+        var result = buffer(source);
+        _shared.add(result);
         return result;
     }
 
@@ -61,7 +75,8 @@ module Paint {
     function solid(dc as Graphics.Dc, color as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         if (alphaSupported) {
-            var opaque = (255 << 24) | color;
+            // Opaque white is -1, which means COLOR_TRANSPARENT, so white is one step less blue
+            var opaque = (255 << 24) | ((color == 0xFFFFFF) ? 0xFFFFFE : color);
             dc.setFill(opaque);
             dc.setStroke(opaque);
         }

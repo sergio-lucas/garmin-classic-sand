@@ -36,15 +36,14 @@ test('the Sand theme matches the design specification', () => {
 });
 test('generated Monkey C and settings are up to date with the JSON', () => {
   const root = path.join(__dirname, '..');
-  for (const [file, text] of Object.entries(themesMc())) assert.strictEqual(fs.readFileSync(path.join(root, file), 'utf8'), text, file);
-  assert.strictEqual(fs.readFileSync(path.join(root, 'source/generated/Shapes.mc'), 'utf8'), shapesMc());
+  for (const [file, text] of Object.entries({ ...themesMc(), ...shapesMc() })) assert.strictEqual(fs.readFileSync(path.join(root, file), 'utf8'), text, file);
 });
 
 /** Everything a theme produces, at reduced resolution to keep this fast. */
 function fingerprint(theme) {
   const dir = temp({ sand: { ...theme, order: 0 } }), t = listThemes(dir)[0], h = crypto.createHash('sha1');
   Object.values(themesMc(dir)).forEach((s) => h.update(s));
-  h.update(shapesMc(dir)); h.update(JSON.stringify([fontPlan(t, 416), t.build.sizes]));
+  Object.values(shapesMc(dir)).forEach((s) => h.update(s)); h.update(JSON.stringify([fontPlan(t, 416), t.build.sizes]));
   const small = { ...t, build: { ...t.build, supersample: Math.max(1, Math.round(t.build.supersample / 2)) } };
   for (const c of [...Object.values(renderDials(small, 128)), renderCap(small, 416)]) h.update(Buffer.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer));
   return h.digest('hex');

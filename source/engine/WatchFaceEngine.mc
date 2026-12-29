@@ -4,10 +4,16 @@ import Toybox.System;
 
 //! Builds the renderers from the settings and theme, and decides what to draw and when.
 //! Contains nothing specific to one watch face.
+//!
+//! Each renderer is one layer and depends only on the settings listed for it in show(). A new
+//! configuration rebuilds the layers whose settings changed; the others keep their bitmaps, fonts
+//! and polygons.
 class WatchFaceEngine {
     private var _config as FaceConfig? = null;
     private var _profile as DeviceProfile? = null;
+    private var _theme as Theme? = null;
     private var _dial as DialRenderer? = null;
+    private var _cap as CapRenderer? = null;
     private var _hour as HandRenderer? = null;
     private var _minute as HandRenderer? = null;
     private var _seconds as SecondsRenderer? = null;
@@ -29,45 +35,74 @@ class WatchFaceEngine {
         _config = null;
     }
 
-    //! Draw with these options from now on. Rebuilds the renderers only if they changed.
+    //! Draw with these options from now on. Rebuilds only the layers they affect.
     function show(config as FaceConfig) as Void {
         var profile = _profile;
-        if (profile == null || config == _config) {
+        var old = _config;
+        if (profile == null || config == old) {
             return;
         }
         _config = config;
-        // Drop the old renderers first so two sets are never in memory together.
-        _dial = null;
-        _hour = null;
-        _minute = null;
-        _seconds = null;
-        _complications = null;
-        _status = null;
-        _aod = null;
 
-        var theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE));
+        // Dial background, hour markers and numerals: one picture, so their shadows match the dial
+        var dial = config.differs(old, [Settings.THEME, Settings.MARKER_STYLE, Settings.LUME_COLOR] as Array<Number>);
+        var cap = config.differs(old, [Settings.THEME] as Array<Number>);
+        var status = config.differs(old, [Settings.THEME, Settings.UPPER_DISPLAY, Settings.DATA_COLOR] as Array<Number>);
+        var complications = config.differs(old, [Settings.THEME, Settings.COMPLICATION, Settings.DATA_COLOR] as Array<Number>);
+        var hands = config.differs(old, [Settings.THEME, Settings.HAND_STYLE, Settings.LUME_COLOR] as Array<Number>);
+        var seconds = config.differs(old, [Settings.THEME, Settings.SHOW_SECONDS, Settings.SECONDS_COLOR] as Array<Number>);
+        var aod = profile.burnInProtection && config.differs(old,
+                [Settings.THEME, Settings.HAND_STYLE, Settings.AOD_COLOR, Settings.AOD_BRIGHTNESS] as Array<Number>);
+
+        // Drop every layer that changes before building the first one: small watches have no memory
+        // for old and new layers together.
+        if (dial) { _dial = null; }
+        if (cap) { _cap = null; }
+        if (status) { _status = null; }
+        if (complications) { _complications = null; }
+        if (hands) { _hour = null; _minute = null; }
+        if (seconds) { _seconds = null; }
+        if (aod) { _aod = null; }
+
+        var theme = _theme;
+        if (theme == null || config.differs(old, [Settings.THEME, Settings.HAND_STYLE] as Array<Number>)) {
+            theme = null;
+            _theme = null;
+            theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE));
+            _theme = theme;
+        }
         var lume = config.colorOr(Settings.LUME_COLOR, theme.lume);
-        var markerLume = (config.number(Settings.LUME_COLOR) == config.THEME_COLOR) ? null : lume;
+        var dataColor = config.colorOr(Settings.DATA_COLOR, theme.infoText);
         var showSeconds = config.flag(Settings.SHOW_SECONDS);
 
-        _dial = new DialRenderer(profile, theme, config.number(Settings.MARKER_STYLE), markerLume);
-        var dataColor = config.colorOr(Settings.DATA_COLOR, theme.infoText);
-        if (config.number(Settings.UPPER_DISPLAY) == StatusRenderer.STATUS) {
+        if (dial) {
+            var markerLume = (config.number(Settings.LUME_COLOR) == config.THEME_COLOR) ? null : lume;
+            _dial = new DialRenderer(profile, theme, config.number(Settings.MARKER_STYLE), markerLume);
+        }
+        if (cap) {
+            _cap = new CapRenderer(profile, theme);
+        }
+        if (status && config.number(Settings.UPPER_DISPLAY) == StatusRenderer.STATUS) {
             _status = new StatusRenderer(profile, theme, dataColor);
         }
-        _complications = new ComplicationRenderer(profile, theme, config.number(Settings.COMPLICATION), dataColor);
-        _hour = new HandRenderer(profile, theme, theme.hourShape, theme.hourHeight, lume);
-        _minute = new HandRenderer(profile, theme, theme.minuteShape, theme.minuteHeight, lume);
-        if (showSeconds) {
+        if (complications) {
+            _complications = new ComplicationRenderer(profile, theme, config.number(Settings.COMPLICATION), dataColor);
+        }
+        if (hands) {
+            _hour = new HandRenderer(profile, theme, theme.hourShape, theme.hourHeight, lume);
+            _minute = new HandRenderer(profile, theme, theme.minuteShape, theme.minuteHeight, lume);
+        }
+        if (seconds && showSeconds) {
             _seconds = new SecondsRenderer(profile, theme, config.colorOr(Settings.SECONDS_COLOR, theme.seconds));
         }
+        if (aod) {
+            _aod = new AodRenderer(profile, theme, config.colorOr(Settings.AOD_COLOR, theme.aodForeground), config.number(Settings.AOD_BRIGHTNESS));
+        }
+
         if (!showSeconds || !_partialAllowed) {
             _scene = null;
-        }
-        if (profile.burnInProtection) {
-            _aod = new AodRenderer(profile, theme, config.colorOr(Settings.AOD_COLOR, theme.aodForeground), config.number(Settings.AOD_BRIGHTNESS));
-        } else if (profile.partialUpdates && _partialAllowed && showSeconds && _scene == null) {
-            _scene = createScene(profile);
+        } else if (profile.partialUpdates && _scene == null) {
+            _scene = profile.createBuffer();
         }
     }
 
@@ -78,17 +113,31 @@ class WatchFaceEngine {
         }
     }
 
+    //! Animations and timers crash a watch face in low-power mode.
+    function asleep() as Boolean {
+        return _asleep;
+    }
+
     //! Draw another configuration without storing it. The face itself calls show() before every draw,
     //! so it returns to the saved options by itself.
-    function drawPreview(dc as Graphics.Dc, config as FaceConfig, alwaysOn as Boolean) as Void {
-        if (_profile == null) {
-            layout(dc); // the settings can open before the face was ever drawn
-        }
+    //! @param clock The time to show. A preview keeps one time, so its hands stand still.
+    function drawPreview(dc as Graphics.Dc, config as FaceConfig, alwaysOn as Boolean, clock as System.ClockTime) as Void {
+        prepare(dc);
         show(config);
         var asleep = _asleep;
         _asleep = alwaysOn;
-        draw(dc);
+        drawAt(dc, clock);
         _asleep = asleep;
+    }
+
+    //! The watch's abilities. The settings can open before the face was ever drawn.
+    function prepare(dc as Graphics.Dc) as DeviceProfile {
+        var profile = _profile;
+        if (profile == null) {
+            layout(dc);
+            profile = _profile as DeviceProfile;
+        }
+        return profile;
     }
 
     //! The lower display: left, top, width, height. Null before the first draw.
@@ -122,6 +171,10 @@ class WatchFaceEngine {
     }
 
     function draw(dc as Graphics.Dc) as Void {
+        drawAt(dc, System.getClockTime());
+    }
+
+    private function drawAt(dc as Graphics.Dc, clock as System.ClockTime) as Void {
         var profile = _profile;
         if (profile == null) {
             return;
@@ -130,7 +183,6 @@ class WatchFaceEngine {
             dc.clearClip();
         }
         profile.smooth(dc);
-        var clock = System.getClockTime();
         var aod = _aod;
         if (_asleep && aod != null) {
             aod.draw(dc, clock.hour, clock.min);
@@ -207,21 +259,9 @@ class WatchFaceEngine {
     }
 
     private function drawCap(dc as Graphics.Dc) as Void {
-        var dial = _dial;
-        if (dial != null) {
-            dial.drawCap(dc);
+        var cap = _cap;
+        if (cap != null) {
+            cap.draw(dc);
         }
-    }
-
-    //! Keeping the BufferedBitmap itself, not its reference, stops the system from purging it.
-    private function createScene(profile as DeviceProfile) as Graphics.BufferedBitmap? {
-        var options = { :width => profile.width, :height => profile.height };
-        if (Graphics has :createBufferedBitmap) {
-            return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap?;
-        }
-        if (Graphics has :BufferedBitmap) {
-            return new Graphics.BufferedBitmap(options);
-        }
-        return null;
     }
 }
