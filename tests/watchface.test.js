@@ -130,7 +130,7 @@ test('MIP: every color option looks different on a 64-color screen', async () =>
 });
 test('older watches without alpha support still draw', async () => { shot(await createWatch({ alpha: false })); });
 test('artwork for the other screen sizes loads and draws', async () => {
-  for (const [device, size] of [['epix2pro42mm', 390], ['epix2pro51mm', 454]]) shot(await createWatch({ device, size }));
+  for (const [device, size] of [['fr265s', 360], ['epix2pro42mm', 390], ['epix2pro51mm', 454], ['fenix9pro51mm', 466]]) shot(await createWatch({ device, size }));
 });
 for (const [device, size] of [['fenix7x', 280], ['fenix6spro', 240], ['fenix7', 260], ['fr255s', 218]]) test(`${device}: ${size}x${size} MIP artwork draws and uses only the 64 panel colors`, async () => {
   for (const Theme of [0, 1]) shot(await createWatch({ device, size, amoled: false, settings: { Theme } }));
@@ -188,7 +188,7 @@ test('every string, property, font and bitmap the code and settings refer to exi
   const strings = ids('resources/strings/strings.xml', 'string'), props = ids('resources/settings/properties.xml', 'property');
   for (const [, s] of settings.matchAll(/@Strings\.(\w+)/g)) assert.ok(strings.has(s), s);
   for (const [, s] of settings.matchAll(/@Properties\.(\w+)/g)) assert.ok(props.has(s), s);
-  for (const size of [416, 390, 454, 280, 260, 240, 218]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
+  for (const size of [416, 360, 390, 454, 466, 280, 260, 240, 218]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
 });
 
 test('minute hand and shadow stay still until the minute changes', async () => {

@@ -1,6 +1,6 @@
 # Classic Sand
 
-An analog watch face for round Garmin watches with AMOLED (390, 416 and 454 pixels) and MIP screens (218, 240, 260 and 280 pixels), among them epix (Gen 2) and Pro, fēnix 6 Pro and 7, Forerunner 255 and 955, vívoactive 4 and 5. The full list is in `manifest.xml`. It is built on a small reusable watch face engine.
+An analog watch face for round Garmin watches with AMOLED (360, 390, 416, 454 and 466 pixels) and MIP screens (218, 240, 260 and 280 pixels), among them epix (Gen 2) and Pro, fēnix 6, 7, 8, 9 and E, Forerunner 165, 255, 265, 955, 965 and 970, Venu 2S, vívoactive 3 Music, 4 and 5. The full list is in `manifest.xml`. It is built on a small reusable watch face engine.
 
 ![Active and always-on](previews/presentation.png)
 
@@ -87,7 +87,7 @@ The menu leaves out what the editor covers and keeps the rest: markers, luminous
 assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.mc and Settings.mc, resources/ (settings, strings),
                                                  source-editor/EditorTable.mc, resources-editor/
               ──> tools/generate-hands.js  ──> resources/shapes, source/generated/Shapes.mc
-              ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280, -260, -240, -218 (dials, caps, fonts)
+              ──> tools/generate-dial.js   ──> resources-416, -360, -390, -454, -466, -280, -260, -240, -218 (dials, caps, fonts)
               ──> tools/optimize-images.js ──> the same PNG files, compressed
 source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey C code itself)
 ```
@@ -141,11 +141,11 @@ To make a new hand shape, add it to `silhouettes` in `base.json` and refer to it
 
 ## Add another watch
 
-Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280, 260, 240 and 218 pixels (MIP). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
+Artwork is included for 360, 390, 416, 454 and 466 pixels (AMOLED) and 280, 260, 240 and 218 pixels (MIP). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
 
 A watch with Garmin's watch face editor also needs `source-editor` and `resources-editor` in `monkey.jungle` (example there) and the `ComplicationSubscriber` permission in `manifest.xml`, because `Complications.Id` requires it.
 
-For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`, then `npm run optimize`.
+For another size, run `node tools/generate-dial.js 400`, which creates `resources-400`, then `npm run optimize`.
 
 After the images are generated and before compiling, `pngquant` reduces the AMOLED dials to 128 colors (one palette per theme and size, shared with the plate that covers the emblem) and `oxipng` compresses all pictures without loss. To keep more colors: `PNG_COLORS=256 ./build.sh assets`. MIP dials keep their exact panel colors. AMOLED dials are not dithered, neither here nor by `generate-dial.js`. Garmin's compiler encodes PNG files again, so only the smaller number of colors makes the app smaller; `oxipng` only makes the files in the project smaller.
 
