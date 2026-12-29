@@ -9,7 +9,7 @@ const { createCanvas } = require('@napi-rs/canvas');
 const shot = (w) => { w.draw(); return Uint8ClampedArray.from(w.pixels()); };
 const changed = (a, b) => { const out = []; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) out.push(i / 4); return out; };
 const face = (settings = {}, state = {}, watch = {}) => createWatch({ settings: { UpperDisplay: 1, ...settings }, state: { hour: 8, min: 20, sec: 40, ...state }, ...watch });
-const SCREENS = [['epix2', 416, true], ['epix2pro42mm', 390, true], ['epix2pro51mm', 454, true], ['fenix7x', 280, false], ['fenix6spro', 240, false]];
+const SCREENS = [['epix2', 416, true], ['epix2pro42mm', 390, true], ['epix2pro51mm', 454, true], ['fenix7x', 280, false], ['fenix6spro', 240, false], ['fenix7', 260, false], ['fr255s', 218, false]];
 /** Pixels of exactly this color inside the battery icon's part of the row. */
 const count = (px, hex, size = 416) => { const c = [hex >> 16, (hex >> 8) & 255, hex & 255]; let n = 0; for (let y = Math.floor(size * 0.27); y < size * 0.33; y++) for (let x = 0; x < size; x++) { const i = (y * size + x) * 4; if (px[i] === c[0] && px[i + 1] === c[1] && px[i + 2] === c[2]) n++; } return n; };
 

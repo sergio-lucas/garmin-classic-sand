@@ -109,7 +109,7 @@ test('MIP watch: partial updates give the same picture as a full redraw', async 
   assert.strictEqual(diff(before, w.pixels()), 0, 'partial updates must stop after the power budget is exceeded');
 });
 test('the seconds hand has the same whole width at every second, at least 3 pixels', async () => {
-  for (const [device, size, amoled] of [['epix2', 416, true], ['epix2pro51mm', 454, true], ['fenix7x', 280, false], ['fenix6spro', 240, false]]) {
+  for (const [device, size, amoled] of [['epix2', 416, true], ['epix2pro51mm', 454, true], ['fenix7x', 280, false], ['fenix6spro', 240, false], ['fenix7', 260, false], ['fr255s', 218, false]]) {
     const w = await createWatch({ device, size, amoled }), widths = new Set(), D = w.toybox.Graphics.Dc.prototype, line = D.drawLine;
     D.drawLine = function (...p) { widths.add(this.pen); assert.ok(p.every((v) => Number.isInteger(+v))); return line.apply(this, p); };
     for (let sec = 0; sec < 60; sec++) w.set({ sec }).draw();
@@ -132,7 +132,7 @@ test('older watches without alpha support still draw', async () => { shot(await 
 test('artwork for the other screen sizes loads and draws', async () => {
   for (const [device, size] of [['epix2pro42mm', 390], ['epix2pro51mm', 454]]) shot(await createWatch({ device, size }));
 });
-for (const [device, size] of [['fenix7x', 280], ['fenix6spro', 240]]) test(`${device}: ${size}x${size} MIP artwork draws and uses only the 64 panel colors`, async () => {
+for (const [device, size] of [['fenix7x', 280], ['fenix6spro', 240], ['fenix7', 260], ['fr255s', 218]]) test(`${device}: ${size}x${size} MIP artwork draws and uses only the 64 panel colors`, async () => {
   for (const Theme of [0, 1]) shot(await createWatch({ device, size, amoled: false, settings: { Theme } }));
   const dir = path.join(ROOT, `resources-${size}/drawables`);
   for (const b of readXml(path.join(dir, 'drawables.xml'), 'bitmap')) {
@@ -168,13 +168,14 @@ test('the MIP dial keeps the colors and the reflections of the AMOLED dial', asy
   // Average light of a square around a point given in dial radii
   const light = async (size, id, [x, y]) => {
     const img = await loadImage(path.join(ROOT, `resources-${size}/drawables/dial_${id}_applied.png`)), h = Math.round(size * 0.04), c = createCanvas(2 * h, 2 * h), ctx = c.getContext('2d');
-    ctx.drawImage(img, h - size / 2 * (1 + x), h - size / 2 * (1 + y)); const d = ctx.getImageData(0, 0, 2 * h, 2 * h).data, sum = [0, 0, 0];
+    // Whole pixels: half ones would blend the colors
+    ctx.drawImage(img, Math.round(h - size / 2 * (1 + x)), Math.round(h - size / 2 * (1 + y))); const d = ctx.getImageData(0, 0, 2 * h, 2 * h).data, sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) for (const k of [0, 1, 2]) sum[k] += lin(d[i + k]) / (4 * h * h);
     return sum;
   };
   for (const id of ['sand', 'atlantic']) for (const at of [[0.35, -0.35], [-0.35, -0.3], [-0.35, 0.35], [0.4, 0.3], [0, 0.5]]) {
     const amoled = await light(416, id, at);
-    for (const size of [280, 240]) { const mip = await light(size, id, at); for (const k of [0, 1, 2]) assert.ok(Math.abs(mip[k] - amoled[k]) < 0.035, `${size} ${id} ${at}: ${mip} and ${amoled}`); }
+    for (const size of [280, 260, 240, 218]) { const mip = await light(size, id, at); for (const k of [0, 1, 2]) assert.ok(Math.abs(mip[k] - amoled[k]) < 0.035, `${size} ${id} ${at}: ${mip} and ${amoled}`); }
   }
 });
 test('every manifest product has artwork in monkey.jungle', () => {
@@ -187,7 +188,7 @@ test('every string, property, font and bitmap the code and settings refer to exi
   const strings = ids('resources/strings/strings.xml', 'string'), props = ids('resources/settings/properties.xml', 'property');
   for (const [, s] of settings.matchAll(/@Strings\.(\w+)/g)) assert.ok(strings.has(s), s);
   for (const [, s] of settings.matchAll(/@Properties\.(\w+)/g)) assert.ok(props.has(s), s);
-  for (const size of [416, 390, 454, 280, 240]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
+  for (const size of [416, 390, 454, 280, 260, 240, 218]) for (const b of readXml(path.join(ROOT, `resources-${size}/drawables/drawables.xml`), 'bitmap')) assert.ok(fs.existsSync(path.join(ROOT, `resources-${size}/drawables`, b.filename)));
 });
 
 test('minute hand and shadow stay still until the minute changes', async () => {

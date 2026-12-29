@@ -6,18 +6,37 @@ base.resourcePath = resources
 
 # Dial bitmaps and fonts are selected by screen size.
 # To support another watch, add its id to manifest.xml and one line here.
+# 390x390
+epix2pro42mm.resourcePath = $(epix2pro42mm.resourcePath);resources-390
+vivoactive5.resourcePath = $(vivoactive5.resourcePath);resources-390
 # 416x416
 epix2.resourcePath = $(epix2.resourcePath);resources-416
 epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-416
+# 454x454
+epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-454
+# 218x218, 64-color MIP
+fr255s.resourcePath = $(fr255s.resourcePath);resources-218
+fr255sm.resourcePath = $(fr255sm.resourcePath);resources-218
+vivoactive4s.resourcePath = $(vivoactive4s.resourcePath);resources-218
 # 240x240, 64-color MIP
 fenix6spro.resourcePath = $(fenix6spro.resourcePath);resources-240
+fenix7s.resourcePath = $(fenix7s.resourcePath);resources-240
+fenix7spro.resourcePath = $(fenix7spro.resourcePath);resources-240
+# 260x260, 64-color MIP
+fenix6pro.resourcePath = $(fenix6pro.resourcePath);resources-260
+fenix7.resourcePath = $(fenix7.resourcePath);resources-260
+fenix7pro.resourcePath = $(fenix7pro.resourcePath);resources-260
+fenix7pronowifi.resourcePath = $(fenix7pronowifi.resourcePath);resources-260
+fr255.resourcePath = $(fr255.resourcePath);resources-260
+fr255m.resourcePath = $(fr255m.resourcePath);resources-260
+fr955.resourcePath = $(fr955.resourcePath);resources-260
+vivoactive4.resourcePath = $(vivoactive4.resourcePath);resources-260
 # 280x280, 64-color MIP
+fenix6xpro.resourcePath = $(fenix6xpro.resourcePath);resources-280
 fenix7x.resourcePath = $(fenix7x.resourcePath);resources-280
+fenix7xpro.resourcePath = $(fenix7xpro.resourcePath);resources-280
+fenix7xpronowifi.resourcePath = $(fenix7xpronowifi.resourcePath);resources-280
 
 # Watches with Garmin's watch face editor (API 5.1.0) need both folders, for example:
 # fenix847mm.sourcePath = source;source-editor
 # fenix847mm.resourcePath = $(fenix847mm.resourcePath);resources-454;resources-editor
-
-# Artwork for these sizes is included, but the watches are untested and not in manifest.xml yet:
-# epix2pro42mm.resourcePath = $(epix2pro42mm.resourcePath);resources-390
-# epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-454

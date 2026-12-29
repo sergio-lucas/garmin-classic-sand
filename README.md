@@ -1,6 +1,6 @@
 # Classic Sand
 
-An analog watch face for the Garmin Epix (Gen 2), 416×416 AMOLED, fēnix 7X, 280×280 MIP, and fēnix 6S Pro, 240×240 MIP, built on a small reusable watch face engine.
+An analog watch face for round Garmin watches with AMOLED (390, 416 and 454 pixels) and MIP screens (218, 240, 260 and 280 pixels), among them epix (Gen 2) and Pro, fēnix 6 Pro and 7, Forerunner 255 and 955, vívoactive 4 and 5. The full list is in `manifest.xml`. It is built on a small reusable watch face engine.
 
 ![Active and always-on](previews/presentation.png)
 
@@ -87,7 +87,7 @@ The menu leaves out what the editor covers and keeps the rest: markers, luminous
 assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.mc and Settings.mc, resources/ (settings, strings),
                                                  source-editor/EditorTable.mc, resources-editor/
               ──> tools/generate-hands.js  ──> resources/shapes, source/generated/Shapes.mc
-              ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280, -240 (dials, caps, fonts)
+              ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280, -260, -240, -218 (dials, caps, fonts)
               ──> tools/optimize-images.js ──> the same PNG files, compressed
 source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey C code itself)
 ```
@@ -141,7 +141,7 @@ To make a new hand shape, add it to `silhouettes` in `base.json` and refer to it
 
 ## Add another watch
 
-Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 and 240 pixels (MIP, used by `fenix7x` and `fenix6spro`). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
+Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280, 260, 240 and 218 pixels (MIP). Add the product id to `manifest.xml` and one line to `monkey.jungle` (examples are there).
 
 A watch with Garmin's watch face editor also needs `source-editor` and `resources-editor` in `monkey.jungle` (example there) and the `ComplicationSubscriber` permission in `manifest.xml`, because `Complications.Id` requires it.
 
@@ -153,7 +153,7 @@ The minute hand and its shadow advance once per minute in every mode. MIP watche
 
 Soft tones look alike in 64 colors, so MIP watches draw some colors differently: `options.mipColors` in `base.json` lists the replacements for the hands, inserts and data, and `mip` in each of `handStyles` gives a dark and a light color for the hand's body and edge. The seconds hand is a line with a whole number of pixels, at least 3, so its width is the same at every angle.
 
-Watches before API 4.0.0, such as the fēnix 6 series, keep pictures in the app's own memory (96 KB on `fenix6spro`). Three things make the face fit there: hand shapes and color ramps are JSON resources instead of code, dials for screens up to 260 pixels have at most 16 colors, and there are no full-screen buffers. Without those, the seconds hand is hidden while the watch sleeps, and options in the settings switch without the transition.
+Watches before API 4.0.0, such as the fēnix 6 series, keep pictures in the app's own memory (96 KB on `fenix6spro`). Three things make the face fit there: hand shapes and color ramps are JSON resources instead of code, MIP dials have at most 16 colors, and there are no full-screen buffers. Without those, the seconds hand is hidden while the watch sleeps, and options in the settings switch without the transition.
 
 ## Fonts
 

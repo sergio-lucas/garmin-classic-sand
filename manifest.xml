@@ -3,9 +3,28 @@
   <iq:application id="578e74d1-a4b1-4acf-9c4b-5ed9a2bd77e8" type="watchface" name="@Strings.AppName" entry="ClassicSandApp" launcherIcon="@Drawables.LauncherIcon" minSdkVersion="3.2.0" version="1.0.0">
     <iq:products>
       <iq:product id="epix2"/>
+      <iq:product id="epix2pro42mm"/>
       <iq:product id="epix2pro47mm"/>
+      <iq:product id="epix2pro51mm"/>
+      <iq:product id="fenix6pro"/>
       <iq:product id="fenix6spro"/>
+      <iq:product id="fenix6xpro"/>
+      <iq:product id="fenix7"/>
+      <iq:product id="fenix7pro"/>
+      <iq:product id="fenix7pronowifi"/>
+      <iq:product id="fenix7s"/>
+      <iq:product id="fenix7spro"/>
       <iq:product id="fenix7x"/>
+      <iq:product id="fenix7xpro"/>
+      <iq:product id="fenix7xpronowifi"/>
+      <iq:product id="fr255"/>
+      <iq:product id="fr255m"/>
+      <iq:product id="fr255s"/>
+      <iq:product id="fr255sm"/>
+      <iq:product id="fr955"/>
+      <iq:product id="vivoactive4"/>
+      <iq:product id="vivoactive4s"/>
+      <iq:product id="vivoactive5"/>
     </iq:products>
     <iq:permissions/>
     <iq:languages>

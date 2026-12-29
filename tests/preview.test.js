@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { createWatch } = require('../tools/lib/device');
 
 const copy = (w) => Buffer.from(w.pixels());
-const WATCHES = [['epix2', 416, true], ['fenix7x', 280, false], ['fenix6spro', 240, false]];
+const WATCHES = [['epix2', 416, true], ['fenix7x', 280, false], ['fenix6spro', 240, false], ['fenix7', 260, false], ['fr255s', 218, false]];
 const LAYERS = ['_dial', '_cap', '_status', '_complications', '_hour', '_minute', '_seconds', '_aod'];
 const open = async (key, options = {}) => { const w = await createWatch(options); w.openSettings(); w.choose(key); w.preview(); return w; };
 /** Pixels that differ outside the arc on the left. */
