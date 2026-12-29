@@ -24,6 +24,7 @@ You need:
 1. **Connect IQ SDK.** Open Garmin's SDK Manager, sign in, download the latest SDK and the **Epix (Gen 2)** device, and make that SDK the current one.
 2. **Java**, for Garmin's compiler: `brew install --cask temurin`
 3. **Node 18 or later**, only if you want to change the design, previews or tests.
+4. **pngquant and oxipng**, only to regenerate the images: `brew install pngquant oxipng`
 
 ```bash
 ./build.sh compile    # compile bin/ClassicSand.prg
@@ -87,6 +88,7 @@ assets/*.json ──> tools/generate-themes.js ──> source/generated/Themes.m
                                                  source-editor/EditorTable.mc, resources-editor/
               ──> tools/generate-hands.js  ──> resources/shapes, source/generated/Shapes.mc
               ──> tools/generate-dial.js   ──> resources-416, -390, -454, -280, -240 (dials, caps, fonts)
+              ──> tools/optimize-images.js ──> the same PNG files, compressed
 source/**/*.mc ─> tools/generate-preview.js ─> previews/   (runs the Monkey C code itself)
 ```
 
@@ -143,7 +145,9 @@ Artwork is included for 390, 416 and 454 pixels (AMOLED) and 280 and 240 pixels 
 
 A watch with Garmin's watch face editor also needs `source-editor` and `resources-editor` in `monkey.jungle` (example there) and the `ComplicationSubscriber` permission in `manifest.xml`, because `Complications.Id` requires it.
 
-For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`.
+For another size, run `node tools/generate-dial.js 360`, which creates `resources-360`, then `npm run optimize`.
+
+After the images are generated and before compiling, `pngquant` reduces the AMOLED dials to 128 colors (one palette per theme and size, shared with the plate that covers the emblem) and `oxipng` compresses all pictures without loss. To keep more colors: `PNG_COLORS=256 ./build.sh assets`. MIP dials keep their exact panel colors. AMOLED dials are not dithered, neither here nor by `generate-dial.js`. Garmin's compiler encodes PNG files again, so only the smaller number of colors makes the app smaller; `oxipng` only makes the files in the project smaller.
 
 The minute hand and its shadow advance once per minute in every mode. MIP watches use a separate path with partial updates for the seconds hand. Sizes up to 280 pixels are generated in the 64 colors those screens can show: the same brushed dial as on AMOLED, with blue-noise dithering between the panel's colors (`noise()` in `tools/lib/raster.js`), and solid black or white numerals, emblem and data so they stay sharp.
 

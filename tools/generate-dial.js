@@ -100,7 +100,7 @@ async function main(sizes) {
   const themes = listThemes(), base = themes[0];
   for (const size of sizes || base.build.sizes) {
     const dir = `resources-${size}`, rows = [], panel = { mip: isMip(size) };
-    // packingFormat="png" is lossless; MIP watches do not support the attribute. The images are already dithered to the panel's colors, so dithering is off.
+    // packingFormat="png" is lossless; MIP watches do not support the attribute. The images already have the panel's colors, so the compiler's dithering is off.
     const row = (id, file, colors) => rows.push(`    <bitmap id="${id}" filename="${file}"${panel.mip ? '' : ' packingFormat="png"'} dithering="none"${colors
       ? `>\n        <palette disableTransparency="true">\n${colors.map((c) => `            <color>${c}</color>\n`).join('')}        </palette>\n    </bitmap>` : ' />'}`);
     for (const t of themes) {
@@ -127,4 +127,4 @@ async function main(sizes) {
   }
 }
 if (require.main === module) main(process.argv.slice(2).map(Number).filter(Boolean).length ? process.argv.slice(2).map(Number) : null);
-module.exports = { main, fontPlan, limitColors };
+module.exports = { main, fontPlan, limitColors, isMip };

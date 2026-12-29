@@ -27,6 +27,11 @@ make_key() {
   openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out "$KEY" -nocrypt
 }
 deps() { [ -d node_modules ] || npm ci; }
+image_tools() {
+  for tool in pngquant oxipng; do
+    command -v "$tool" >/dev/null || die "$tool is needed to compress the generated images. On macOS: brew install pngquant oxipng"
+  done
+}
 compile() {
   find_sdk; make_key; mkdir -p bin
   "$SDK/bin/monkeyc" -f monkey.jungle -d "$DEVICE" -y "$KEY" -l "$TYPECHECK" -w "$@" \
@@ -34,7 +39,7 @@ compile() {
 }
 
 case "${1:-all}" in
-  assets)  deps; npm run generate ;;
+  assets)  deps; image_tools; npm run generate ;;
   preview) deps; npm run preview ;;
   test)    deps; npm test ;;
   compile) compile -o "bin/$NAME.prg"; echo "Compiled bin/$NAME.prg for $DEVICE" ;;
@@ -45,7 +50,7 @@ case "${1:-all}" in
     "$SDK/bin/connectiq" >/dev/null 2>&1 &
     sleep 6 # give the simulator time to open
     "$SDK/bin/monkeydo" "bin/$NAME.prg" "$DEVICE" ;;
-  all)     deps; npm run build; compile -o "bin/$NAME.prg"; echo "Compiled bin/$NAME.prg for $DEVICE" ;;
+  all)     deps; image_tools; npm run build; compile -o "bin/$NAME.prg"; echo "Compiled bin/$NAME.prg for $DEVICE" ;;
   *) cat <<'H'
 ./build.sh            Generate assets, make previews, run tests, compile
 ./build.sh compile    Compile only (the generated assets are already in the project)
@@ -55,6 +60,7 @@ case "${1:-all}" in
 ./build.sh assets | preview | test
 
 Variables: DEVICE=epix2  DEVELOPER_KEY=path  CONNECTIQ_SDK=path  TYPECHECK=0..3
+           PNG_COLORS=2..256 (AMOLED dials, default 128)
 H
   ;;
 esac

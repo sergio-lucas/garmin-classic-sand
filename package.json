@@ -7,7 +7,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "generate": "node tools/generate-themes.js && node tools/generate-hands.js && node tools/generate-dial.js",
+    "generate": "node tools/generate-themes.js && node tools/generate-hands.js && node tools/generate-dial.js && npm run optimize",
+    "optimize": "node tools/optimize-images.js",
     "preview": "node tools/generate-preview.js",
     "test": "node --test --test-reporter=spec tests/*.test.js",
     "build": "npm run generate && npm run preview && npm test"
