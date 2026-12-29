@@ -13,6 +13,8 @@ class HandRenderer {
     private var _shadowX as Float;
     private var _shadowY as Float;
     private var _lume as Number;
+    //! Off on MIP screens, which have no color between the insert's two sides.
+    private var _shadeLume as Boolean;
     private var _sin as Float = 0.0;
     private var _cos as Float = 1.0;
 
@@ -31,6 +33,7 @@ class HandRenderer {
         _shadowX = theme.shadowX * profile.radius * height;
         _shadowY = theme.shadowY * profile.radius * height;
         _lume = lume;
+        _shadeLume = !profile.partialUpdates;
     }
 
     //! Three translucent layers give a soft edge. The offset is in screen space, so the
@@ -60,7 +63,7 @@ class HandRenderer {
         layer(dc, Shapes.LAYER_FACET_RIGHT, _theme.bodyRamp[right]);
         layer(dc, Shapes.LAYER_RECESS, _theme.border);
         layer(dc, Shapes.LAYER_LUME, _lume);
-        layer(dc, Shapes.LAYER_LUME_SHADE, Paint.dim(_lume, (93 + 6 * facing).toNumber()));
+        layer(dc, Shapes.LAYER_LUME_SHADE, _shadeLume ? Paint.dim(_lume, (93 + 6 * facing).toNumber()) : _lume);
     }
 
     private function rotateTo(angle as Float) as Void {
@@ -81,10 +84,15 @@ class HandRenderer {
     }
 }
 
-//! Draws the seconds hand: a tapered needle and a ring-shaped counterweight.
+//! Draws the seconds hand: a needle and a ring-shaped counterweight. The needle is a line with a whole
+//! number of pixels, not a polygon: a polygon this thin gets a different width at every angle.
 class SecondsRenderer {
-    private var _source as Array<Float>;
-    private var _points as Array<Graphics.Point2D>;
+    //! Thinner than this, the needle is lost on a MIP screen.
+    private const MIN_WIDTH = 3;
+
+    private var _length as Float;
+    private var _joint as Float;
+    private var _width as Number;
     private var _theme as Theme;
     private var _color as Number;
     private var _cx as Float;
@@ -100,9 +108,11 @@ class SecondsRenderer {
 
     function initialize(profile as DeviceProfile, theme as Theme, color as Number) {
         var radius = profile.radius;
-        var shape = Shapes.second(theme.secondShape);
-        _source = Geometry.scale(shape, radius);
-        _points = Geometry.buffer(shape);
+        _length = theme.secondLength * radius;
+        // The needle starts just inside the ring, so there is no gap
+        _joint = (2 * theme.weightRadius - theme.secondTail) * radius - 1.0;
+        var width = (theme.secondWidth * radius + 0.5).toNumber();
+        _width = (width < MIN_WIDTH) ? MIN_WIDTH : width;
         _theme = theme;
         _color = color;
         _cx = profile.cx;
@@ -118,7 +128,6 @@ class SecondsRenderer {
     function draw(dc as Graphics.Dc, angle as Float) as Void {
         var sin = Math.sin(angle).toFloat();
         var cos = Math.cos(angle).toFloat();
-        dc.setPenWidth(_weightPen);
         if (Paint.alphaSupported) {
             var shadow = ((_theme.shadowAlpha * 80 / 100) << 24) | _theme.shadowColor;
             dc.setFill(shadow);
@@ -137,14 +146,20 @@ class SecondsRenderer {
     }
 
     private function shape(dc as Graphics.Dc, sin as Float, cos as Float, x as Float, y as Float) as Void {
-        Geometry.transform(_source, _points, sin, cos, x, y);
-        dc.fillPolygon(_points);
-        dc.drawCircle(x + _weightCenter * sin, y - _weightCenter * cos, _weightRadius);
+        dc.setPenWidth(_width);
+        dc.drawLine(pixel(x + _joint * sin), pixel(y - _joint * cos), pixel(x + _length * sin), pixel(y - _length * cos));
+        dc.setPenWidth(_weightPen);
+        dc.drawCircle(pixel(x + _weightCenter * sin), pixel(y - _weightCenter * cos), _weightRadius);
+    }
+
+    //! Whole pixels, so that the needle and the ring stay in line where the watch cuts off fractions.
+    private function pixel(value as Float) as Number {
+        return (value + 0.5).toNumber();
     }
 
     private function measure(sin as Float, cos as Float) as Void {
-        var tipX = _cx + _source[5] * sin;
-        var tipY = _cy - _source[5] * cos;
+        var tipX = _cx + _length * sin;
+        var tipY = _cy - _length * cos;
         var tailX = _cx + _weightCenter * sin;
         var tailY = _cy - _weightCenter * cos;
         var reach = _shadowX.abs() > _shadowY.abs() ? _shadowX.abs() : _shadowY.abs();

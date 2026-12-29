@@ -7,7 +7,7 @@ import Toybox.WatchUi;
 //! The options of one setting, each shown as the real watch face. Nothing is stored before save().
 //!
 //! Two parts are drawn over each other: the face, as finished pictures (PreviewFrames), and the
-//! position arc with the option's name (PreviewOverlay). Only the overlay and the part being set
+//! position arc (PreviewOverlay). Only the overlay and the part being set
 //! ever move.
 class OptionPages {
     // Seconds
@@ -21,7 +21,7 @@ class OptionPages {
     private var _setting as Number;
     private var _menu as SettingsMenu;
     private var _engine as WatchFaceEngine;
-    private var _labels as Array<ResourceId>;
+    private var _count as Number;
     private var _overlay as PreviewOverlay;
     private var _timer as Timer.Timer;
     private var _frames as PreviewFrames? = null;
@@ -34,13 +34,13 @@ class OptionPages {
         _setting = setting;
         _menu = menu;
         _engine = engine;
-        _labels = Settings.labels(setting);
-        _overlay = new PreviewOverlay(_labels.size());
+        _count = Settings.VALUES[setting].size();
+        _overlay = new PreviewOverlay(_count);
         _timer = new Timer.Timer();
         _clock = System.getClockTime();
         var saved = Settings.VALUES[setting].indexOf(Config.current().get(setting));
         _page = (saved < 0) ? 0 : saved;
-        _overlay.set(_page, label());
+        _overlay.set(_page);
     }
 
     //! The preview came on the screen.
@@ -51,22 +51,22 @@ class OptionPages {
 
     //! Go to another option, from the last one back to the first.
     function move(step as Number) as Void {
-        if (_labels.size() < 2) {
+        if (_count < 2) {
             return;
         }
         stop();
         var mark = _overlay.mark;
-        _page = (_page + step + _labels.size()) % _labels.size();
+        _page = (_page + step + _count) % _count;
         _drawn = false;
         reveal = 1.0;
-        _overlay.set(_page, label());
+        _overlay.set(_page);
         var frames = _frames;
         if (frames != null && frames.canBlend() && !_engine.asleep()) {
             _overlay.animate(mark, method(:settle));
             // A theme changes the whole dial, where a growing rectangle would show, so it is there at once
             if (_setting != Settings.THEME) {
                 reveal = 0.0;
-                WatchUi.animate(self, :reveal, WatchUi.ANIM_TYPE_EASE_OUT, 0.0, 1.0, REVEAL_TIME, null);
+                WatchUi.animate(self, :reveal, WatchUi.ANIM_TYPE_EASE_OUT, 0.0, 1.0, REVEAL_TIME, method(:settle));
             }
         }
         hideArcLater();
@@ -136,13 +136,9 @@ class OptionPages {
     //! Starting a timer in low-power mode crashes a watch face, so there the arc stays.
     private function hideArcLater() as Void {
         _timer.stop();
-        if (_labels.size() > 1 && !_engine.asleep()) {
+        if (_count > 1 && !_engine.asleep()) {
             _timer.start(method(:hideArc), ARC_TIME, false);
         }
-    }
-
-    private function label() as String {
-        return WatchUi.loadResource(_labels[_page]) as String;
     }
 }
 

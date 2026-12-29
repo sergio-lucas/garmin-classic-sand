@@ -13,7 +13,6 @@ const nested = (list) => `[${list.map(arr).join(', ')}]`;
 /** Kinds of polygons: accessor, its description, Monkey C type, the registry's list, how to print one entry. */
 const KINDS = [
   ['hand', 'All layers of an hour or minute hand.', 'Array< Array<Float> >', 'hands', nested],
-  ['second', 'Needle of the seconds hand.', 'Array<Float>', 'seconds', arr],
   ['aodHand', 'Right half of an Always-On Display hand.', 'Array<Float>', 'aod', arr],
   ['markerLume', 'Luminous inserts of every hour marker, already in place (y points up).', 'Array< Array<Float> >', 'lume', nested],
 ];

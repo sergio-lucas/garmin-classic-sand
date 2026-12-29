@@ -48,6 +48,7 @@ function resolveHandStyle(theme, styleId) {
   return {
     silhouette: s.silhouette,
     shade: own ? theme.hands.shade : s.shade || theme.hands.shade,
+    mip: s.mip,
     lume: s.lume || null, // null: the theme's own insert color
     edge: own ? theme.hands.edge : s.edge || theme.hands.edge,
   };

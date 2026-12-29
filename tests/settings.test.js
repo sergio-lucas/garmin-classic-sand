@@ -26,12 +26,12 @@ test('the menu lists every setting with its current value', async () => {
   assert.ok(!keys(mip, mip.openSettings()).some((k) => /^Aod/.test(k)), 'MIP watches have no Always-On Display');
 });
 
-/** Pixels that differ, without the option's name and the position arc drawn over a preview. */
+/** Pixels that differ, without the position arc drawn over a preview. */
 const changed = (a, b, size = 416) => {
   const out = [], r = size / 2;
   for (let i = 0; i < size * size; i++) {
     const x = (i % size) - r, y = Math.floor(i / size) - r;
-    if ((y > r * 0.5 && y < r * 0.82 && Math.abs(x) < r * 0.9) || (x < -r * 0.55 && Math.hypot(x, y) > r * 0.9)) continue;
+    if (x < -r * 0.55 && Math.hypot(x, y) > r * 0.9) continue;
     if ([0, 1, 2].some((c) => a[i * 4 + c] !== b[i * 4 + c])) out.push([x / r, y / r]);
   }
   return out;
@@ -72,13 +72,10 @@ test('the arc shows the position among the options', async () => {
   for (let i = 0; i < 6; i++) { arcs.length = 0; w.preview(); const [, track, thumb] = arcs; assert.ok(thumb[0] > last && thumb[0] >= track[0] && thumb[1] <= track[1]); last = thumb[0]; w.press('next'); }
   w.press('back'); w.choose('RestoreDefaults'); arcs.length = 0; w.preview(); assert.strictEqual(arcs.length, 0, 'nothing to page through');
 });
-test('the option name never covers the arc', async () => {
+test('previews write nothing over the face', async () => {
   for (const [device, size, amoled] of [['epix2', 416, true], ['fenix7x', 280, false]]) {
-    const w = await createWatch({ device, size, amoled }), ends = [], tops = []; w.openSettings();
-    w.dc.drawArc = (x, y, r, direction, from, to) => ends.push(+y - Math.sin(+to * Math.PI / 180) * (+r + w.dc.pen / 2));
-    w.dc.fillRoundedRectangle = (x, y) => tops.push(+y);
-    w.choose('HandStyle'); for (let i = 0; i < 6; i++) { w.preview(); w.press('next'); }
-    assert.strictEqual(tops.length, 6); assert.ok(Math.max(...ends) <= Math.min(...tops), `${device} ${Math.max(...ends)} ${Math.min(...tops)}`);
+    const w = await createWatch({ device, size, amoled }), menu = w.openSettings(), S = w.program.globals.Settings;
+    for (const row of menu.items) { w.choose(S.KEYS[row.id]); w.preview(); assert.deepStrictEqual(w.stats.texts, [], S.KEYS[row.id]); w.press('next').preview(); assert.deepStrictEqual(w.stats.texts, []); w.press('back'); }
   }
 });
 test('BACK stores nothing and the face is unchanged', async () => {
@@ -100,7 +97,7 @@ test('every option can be saved, shows in the menu and survives a restart', asyn
   }
 });
 
-test('a preview is the same picture as the saved face, apart from the name and the arc', async () => {
+test('a preview is the same picture as the saved face, apart from the arc', async () => {
   const w = await createWatch(); w.openSettings(); w.choose('HandStyle'); w.press('next').preview();
   const shown = pixels(w); w.press('select');
   assert.strictEqual(changed(shown, face(w)).length, 0);

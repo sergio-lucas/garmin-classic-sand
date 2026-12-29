@@ -73,6 +73,7 @@ function makeDcClass({ alpha, setColorResets, stats }) {
     getTextWidthInPixels(text, font) { if (font.kind === 'font') return [...text].reduce((s, ch) => s + (font.chars.get(ch) || fail(`"${ch}" is not in the font`)).xadvance, 0); this.ctx.font = `${font.px}px sans-serif`; return Math.ceil(this.ctx.measureText(text).width); }
     fillRectangle(x, y, w, h) { this.filled = true; this.paint((c) => { c.fillStyle = this.css(this.fill); c.fillRect(+x, +y, +w, +h); }); }
     drawCircle(x, y, r) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, 0, Math.PI * 2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
+    drawLine(x1, y1, x2, y2) { this.paint((c) => { c.beginPath(); c.moveTo(+x1, +y1); c.lineTo(+x2, +y2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawArc(x, y, r, direction, from, to) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, -Math.trunc(+from) * Math.PI / 180, -Math.trunc(+to) * Math.PI / 180, direction === 0); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawBitmap(x, y, b) { if (!b || !b.image) fail('drawBitmap: not a bitmap'); this.paint((c) => c.drawImage(b.image, +x, +y)); }
     drawText(x, y, font, text, just) {
@@ -222,9 +223,9 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
       return this;
     },
     /** One update of the preview on top, whatever its animations have reached. */
-    frame() { stats.texts.length = 0; ui.top().view.onUpdate(dc); return stats.texts.at(-1); },
-    /** Finish the animations, draw the preview on top and return the option name shown on it. */
-    preview() { this.animateTo(9); stats.texts.length = 0; ui.top().view.onUpdate(dc); return stats.texts.at(-1); },
+    frame() { stats.texts.length = 0; ui.top().view.onUpdate(dc); return this; },
+    /** Finish the animations, draw the preview on top and return the name of its option, as the menu shows it. */
+    preview() { this.animateTo(9); this.frame(); const p = ui.top().view._pages; return program.globals.Settings.labels(p._setting)[p._page].text; },
     pixels() { return dc.ctx.getImageData(0, 0, size, size).data; },
   };
 }

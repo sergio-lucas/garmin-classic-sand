@@ -3,21 +3,50 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 module Themes {
-    //! Build a theme. handStyle 0 is the theme's own style.
-    function load(id as Number, handStyle as Number) as Theme {
+    //! Build a theme. handStyle 0 is the theme's own style. mip: hand colors for a 64-color screen.
+    function load(id as Number, handStyle as Number, mip as Boolean) as Theme {
         var t = new Theme();
         switch (id) {
             case 1:
-                atlantic(t, handStyle);
+                atlantic(t, handStyle, mip);
                 break;
             default:
-                sand(t, handStyle);
+                sand(t, handStyle, mip);
                 break;
         }
         return t;
     }
 
-    function sand(t as Theme, handStyle as Number) as Void {
+    //! A clearer color for 64-color screens, where soft tones look alike. Other colors stay as they are.
+    function mipColor(color as Number) as Number {
+        switch (color) {
+            case 0xB24115:
+                return 0xFF5500;
+            case 0xA23C18:
+                return 0xFF5500;
+            case 0xC4161C:
+                return 0xFF0000;
+            case 0xE8894A:
+                return 0xFFAA55;
+            case 0xE08A4A:
+                return 0xFFAA55;
+            case 0xD9B889:
+                return 0xFFAA00;
+            case 0x2F6E9E:
+                return 0x0055FF;
+            case 0xFFF4DC:
+                return 0xFFFFFF;
+            case 0xEFD9A0:
+                return 0xFFAA00;
+            case 0xCFF3D2:
+                return 0x00FF55;
+            case 0xCDEBFA:
+                return 0x00AAFF;
+        }
+        return color;
+    }
+
+    function sand(t as Theme, handStyle as Number, mip as Boolean) as Void {
         t.dials = [Rez.Drawables.DialSandApplied, Rez.Drawables.DialSandBaton, Rez.Drawables.DialSandSlim] as Array<ResourceId>;
         t.cap = Rez.Drawables.CapSand;
         t.plate = Rez.Drawables.PlateSand;
@@ -25,7 +54,8 @@ module Themes {
         t.iconGap = 0.022;
         t.lume = 0xFFF4DC;
         t.seconds = 0xB24115;
-        t.secondShape = 0;
+        t.secondLength = 0.89;
+        t.secondWidth = 0.0125;
         t.secondTail = 0.215;
         t.weightRadius = 0.036;
         t.weightHole = 0.015;
@@ -60,45 +90,45 @@ module Themes {
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x110F0C;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp0) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp1) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x110F0C;
+                t.bodyRamp = mip ? [0x000000, 0x555555] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp0) as Array<Number>;
+                t.edgeRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp1) as Array<Number>;
                 break;
             case 2: // dark_sword
                 t.hourShape = 0;
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x0A0907;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp3) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x0A0907;
+                t.bodyRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp3) as Array<Number>;
                 break;
             case 3: // champagne_dauphine
                 t.hourShape = 2;
                 t.minuteShape = 3;
                 t.aodHourShape = 2;
                 t.aodMinuteShape = 3;
-                t.border = 0x473926;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp4) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp5) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x473926;
+                t.bodyRamp = mip ? [0xAA5500, 0xFFAA00] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp4) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0xAA5500] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp5) as Array<Number>;
                 break;
             case 4: // ivory_pencil
                 t.hourShape = 4;
                 t.minuteShape = 5;
                 t.aodHourShape = 4;
                 t.aodMinuteShape = 5;
-                t.border = 0x3D3830;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x3D3830;
+                t.bodyRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
                 break;
             case 5: // graphite_pencil
                 t.hourShape = 4;
                 t.minuteShape = 5;
                 t.aodHourShape = 4;
                 t.aodMinuteShape = 5;
-                t.border = 0x3D3830;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x3D3830;
+                t.bodyRamp = mip ? [0x555555, 0xAAAAAA] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
                 t.lume = 0x302920;
                 break;
             default: // the theme's own style: faceted_sword
@@ -106,14 +136,14 @@ module Themes {
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x110F0C;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp0) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp1) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x110F0C;
+                t.bodyRamp = mip ? [0x000000, 0x555555] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp0) as Array<Number>;
+                t.edgeRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp1) as Array<Number>;
                 break;
         }
     }
 
-    function atlantic(t as Theme, handStyle as Number) as Void {
+    function atlantic(t as Theme, handStyle as Number, mip as Boolean) as Void {
         t.dials = [Rez.Drawables.DialAtlanticApplied, Rez.Drawables.DialAtlanticBaton, Rez.Drawables.DialAtlanticSlim] as Array<ResourceId>;
         t.cap = Rez.Drawables.CapAtlantic;
         t.plate = Rez.Drawables.PlateAtlantic;
@@ -121,7 +151,8 @@ module Themes {
         t.iconGap = 0.022;
         t.lume = 0xF3FAFF;
         t.seconds = 0xE8894A;
-        t.secondShape = 0;
+        t.secondLength = 0.89;
+        t.secondWidth = 0.0125;
         t.secondTail = 0.215;
         t.weightRadius = 0.036;
         t.weightHole = 0.015;
@@ -156,45 +187,45 @@ module Themes {
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x090F14;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp7) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp8) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x090F14;
+                t.bodyRamp = mip ? [0x000000, 0x555555] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp7) as Array<Number>;
+                t.edgeRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp8) as Array<Number>;
                 break;
             case 2: // dark_sword
                 t.hourShape = 0;
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x0A0907;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp3) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x0A0907;
+                t.bodyRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp3) as Array<Number>;
                 break;
             case 3: // champagne_dauphine
                 t.hourShape = 2;
                 t.minuteShape = 3;
                 t.aodHourShape = 2;
                 t.aodMinuteShape = 3;
-                t.border = 0x473926;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp4) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp5) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x473926;
+                t.bodyRamp = mip ? [0xAA5500, 0xFFAA00] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp4) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0xAA5500] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp5) as Array<Number>;
                 break;
             case 4: // ivory_pencil
                 t.hourShape = 4;
                 t.minuteShape = 5;
                 t.aodHourShape = 4;
                 t.aodMinuteShape = 5;
-                t.border = 0x3D3830;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x3D3830;
+                t.bodyRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
                 break;
             case 5: // graphite_pencil
                 t.hourShape = 4;
                 t.minuteShape = 5;
                 t.aodHourShape = 4;
                 t.aodMinuteShape = 5;
-                t.border = 0x3D3830;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x3D3830;
+                t.bodyRamp = mip ? [0x555555, 0xAAAAAA] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp6) as Array<Number>;
+                t.edgeRamp = mip ? [0x000000, 0x000000] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp2) as Array<Number>;
                 t.lume = 0x302920;
                 break;
             default: // the theme's own style: faceted_sword
@@ -202,9 +233,9 @@ module Themes {
                 t.minuteShape = 1;
                 t.aodHourShape = 0;
                 t.aodMinuteShape = 1;
-                t.border = 0x090F14;
-                t.bodyRamp = WatchUi.loadResource(Rez.JsonData.Ramp7) as Array<Number>;
-                t.edgeRamp = WatchUi.loadResource(Rez.JsonData.Ramp8) as Array<Number>;
+                t.border = mip ? 0x000000 : 0x090F14;
+                t.bodyRamp = mip ? [0x000000, 0x555555] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp7) as Array<Number>;
+                t.edgeRamp = mip ? [0xAAAAAA, 0xFFFFFF] as Array<Number> : WatchUi.loadResource(Rez.JsonData.Ramp8) as Array<Number>;
                 break;
         }
     }

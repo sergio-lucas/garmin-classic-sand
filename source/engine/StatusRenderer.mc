@@ -35,7 +35,7 @@ class StatusRenderer {
         _gap = (theme.iconGap * profile.radius + 0.5).toNumber();
         _battery = new BatteryReadout(_icons, profile.infoFont, _gap);
         _color = profile.ink(color);
-        _lineColor = theme.infoLine;
+        _lineColor = profile.ink(theme.infoLine);
     }
 
     //! Read the system values again on the next draw.

@@ -24,12 +24,6 @@ module Shapes {
         return WatchUi.loadResource(data[id]) as Array< Array<Float> >;
     }
 
-    //! Needle of the seconds hand.
-    function second(id as Number) as Array<Float> {
-        var data = [Rez.JsonData.Second0] as Array<ResourceId>;
-        return WatchUi.loadResource(data[id]) as Array<Float>;
-    }
-
     //! Right half of an Always-On Display hand.
     function aodHand(id as Number) as Array<Float> {
         var data = [Rez.JsonData.AodHand0, Rez.JsonData.AodHand1, Rez.JsonData.AodHand2, Rez.JsonData.AodHand3, Rez.JsonData.AodHand4, Rez.JsonData.AodHand5] as Array<ResourceId>;

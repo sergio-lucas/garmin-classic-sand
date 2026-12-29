@@ -15,6 +15,8 @@ class ComplicationRenderer {
     private var _theme as Theme;
     private var _mode as Number;
     private var _infoColor as Number;
+    private var _lineColor as Number;
+    private var _dateColor as Number;
     private var _infoReach as Number;
     private var _dateFont as Graphics.FontType;
     private var _infoFont as Graphics.FontType;
@@ -39,6 +41,8 @@ class ComplicationRenderer {
         _theme = theme;
         _mode = mode;
         _infoColor = profile.ink(infoColor);
+        _lineColor = profile.ink(theme.infoLine);
+        _dateColor = profile.ink(theme.dateText);
         _infoReach = (0.30 * profile.radius).toNumber(); // half the width of the steps icon and five digits
         _iconGap = (theme.iconGap * profile.radius + 0.5).toNumber();
         _dateFont = WatchUi.loadResource(Rez.Fonts.DateFont) as Graphics.FontType;
@@ -65,7 +69,7 @@ class ComplicationRenderer {
         update(minute);
         var align = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (_theme.showDate) {
-            Paint.solid(dc, _theme.dateText);
+            Paint.solid(dc, _dateColor);
             dc.drawText(_dateX, _cy, _dateFont, _dateText, align);
         }
         drawInfo(dc, minute);
@@ -82,7 +86,7 @@ class ComplicationRenderer {
             return;
         }
         update(minute);
-        Paint.solid(dc, _theme.infoLine);
+        Paint.solid(dc, _lineColor);
         dc.fillRectangle(_lineX, _lineY, _lineWidth, 2);
         Paint.solid(dc, _infoColor);
         var digitsTop = (_infoY - dc.getFontHeight(_infoFont) / 2.0 + 0.5).toNumber();

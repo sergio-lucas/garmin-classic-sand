@@ -68,10 +68,10 @@ class WatchFaceEngine {
         if (theme == null || config.differs(old, [Settings.THEME, Settings.HAND_STYLE] as Array<Number>)) {
             theme = null;
             _theme = null;
-            theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE));
+            theme = Themes.load(config.number(Settings.THEME), config.number(Settings.HAND_STYLE), profile.partialUpdates);
             _theme = theme;
         }
-        var lume = config.colorOr(Settings.LUME_COLOR, theme.lume);
+        var lume = profile.ink(config.colorOr(Settings.LUME_COLOR, theme.lume));
         var dataColor = config.colorOr(Settings.DATA_COLOR, theme.infoText);
         var showSeconds = config.flag(Settings.SHOW_SECONDS);
 
@@ -93,7 +93,7 @@ class WatchFaceEngine {
             _minute = new HandRenderer(profile, theme, theme.minuteShape, theme.minuteHeight, lume);
         }
         if (seconds && showSeconds) {
-            _seconds = new SecondsRenderer(profile, theme, config.colorOr(Settings.SECONDS_COLOR, theme.seconds));
+            _seconds = new SecondsRenderer(profile, theme, profile.ink(config.colorOr(Settings.SECONDS_COLOR, theme.seconds)));
         }
         if (aod) {
             _aod = new AodRenderer(profile, theme, config.colorOr(Settings.AOD_COLOR, theme.aodForeground), config.number(Settings.AOD_BRIGHTNESS));

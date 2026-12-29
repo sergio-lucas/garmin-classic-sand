@@ -70,12 +70,6 @@ function handLayers(theme, which, silhouetteId) {
 }
 const HAND_LAYER_NAMES = ['shadowWide', 'outline', 'shadowCore', 'border', 'bevelRight', 'bevelLeft', 'facetRight', 'facetLeft', 'recess', 'lume', 'lumeShade'];
 
-/** Seconds hand needle (tapered). The round counterweight is drawn as a ring. */
-function secondNeedle(theme) {
-  const s = theme.hands.second, h = s.widthR / 2, joint = -s.tailR + s.weightR * 2 - 0.004;
-  return [[h, joint], [h, 0], [h * 0.45, s.lengthR], [-h * 0.45, s.lengthR], [-h, 0], [-h, joint]];
-}
-
 /** AOD hand: one half of the silhouette. The renderer mirrors it every other minute. */
 function aodHand(theme, which, silhouetteId) {
   const gap = theme.aod.handGapR / 2;
@@ -104,4 +98,4 @@ const batonLume = (b) => inset(b.rect, b.w * LUME_INSET);
 /** Marker/hand space to dial space (x right, y down, origin at the center). */
 const place = (poly, a) => { const s = Math.sin(a), c = Math.cos(a); return poly.map(([x, y]) => [x * c + y * s, x * s - y * c]); };
 
-module.exports = { inset, clip, mirror, outline, handLayers, HAND_LAYER_NAMES, secondNeedle, aodHand, batons, batonLume, place, area };
+module.exports = { inset, clip, mirror, outline, handLayers, HAND_LAYER_NAMES, aodHand, batons, batonLume, place, area };

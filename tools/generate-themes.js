@@ -24,16 +24,18 @@ function themeFunction(t, ref, ramps) {
       if (!ramps.includes(text)) ramps.push(text);
       return `WatchUi.loadResource(Rez.JsonData.Ramp${ramps.indexOf(text)}) as Array<Number>`;
     };
+    // 64 colors cannot show a ramp: there each part of a hand has one dark and one light color
+    const pick = (mip, hex) => `mip ? [${mip.map(toMc).join(', ')}] as Array<Number> : ${list(hex)}`;
     return `                t.hourShape = ${g.hour};
                 t.minuteShape = ${g.minute};
                 t.aodHourShape = ${g.aodHour};
                 t.aodMinuteShape = ${g.aodMinute};
-                t.border = ${toMc(metal(s.shade, -0.8, 1))};
-                t.bodyRamp = ${list(s.shade)};
-                t.edgeRamp = ${list(s.edge)};${s.lume ? `\n                t.lume = ${toMc(s.lume)};` : ''}
+                t.border = mip ? 0x000000 : ${toMc(metal(s.shade, -0.8, 1))};
+                t.bodyRamp = ${pick(s.mip.body, s.shade)};
+                t.edgeRamp = ${pick(s.mip.edge, s.edge)};${s.lume ? `\n                t.lume = ${toMc(s.lume)};` : ''}
                 break;`;
   };
-  return `    function ${t.id}(t as Theme, handStyle as Number) as Void {
+  return `    function ${t.id}(t as Theme, handStyle as Number, mip as Boolean) as Void {
         t.dials = [${Object.keys(t.markers.styles).map((s) => `Rez.Drawables.${dialId(t.id, s)}`).join(', ')}] as Array<ResourceId>;
         t.cap = Rez.Drawables.Cap${pascal(t.id)};
         t.plate = Rez.Drawables.Plate${pascal(t.id)};
@@ -41,7 +43,8 @@ function themeFunction(t, ref, ramps) {
         t.iconGap = ${f(t.status.iconGapR)};
         t.lume = ${toMc(h.lume)};
         t.seconds = ${toMc(h.seconds)};
-        t.secondShape = ${ref.second};
+        t.secondLength = ${f(h.second.lengthR)};
+        t.secondWidth = ${f(h.second.widthR)};
         t.secondTail = ${f(h.second.tailR)};
         t.weightRadius = ${f(h.second.weightR)};
         t.weightHole = ${f(h.second.weightHoleR)};
@@ -203,16 +206,24 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 module Themes {
-    //! Build a theme. handStyle 0 is the theme's own style.
-    function load(id as Number, handStyle as Number) as Theme {
+    //! Build a theme. handStyle 0 is the theme's own style. mip: hand colors for a 64-color screen.
+    function load(id as Number, handStyle as Number, mip as Boolean) as Theme {
         var t = new Theme();
         switch (id) {
-${themes.slice(1).map((t, i) => `            case ${i + 1}:\n                ${t.id}(t, handStyle);\n                break;`).join('\n')}
+${themes.slice(1).map((t, i) => `            case ${i + 1}:\n                ${t.id}(t, handStyle, mip);\n                break;`).join('\n')}
             default:
-                ${first.id}(t, handStyle);
+                ${first.id}(t, handStyle, mip);
                 break;
         }
         return t;
+    }
+
+    //! A clearer color for 64-color screens, where soft tones look alike. Other colors stay as they are.
+    function mipColor(color as Number) as Number {
+        switch (color) {
+${Object.entries(first.options.mipColors).map(([from, to]) => `            case ${toMc(from)}:\n                return ${toMc(to)};`).join('\n')}
+        }
+        return color;
     }
 
 ${themes.map((t, i) => themeFunction(t, reg.refs[i], ramps)).join('\n')}}

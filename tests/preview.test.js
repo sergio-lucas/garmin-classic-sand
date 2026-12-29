@@ -8,12 +8,12 @@ const copy = (w) => Buffer.from(w.pixels());
 const WATCHES = [['epix2', 416, true], ['fenix7x', 280, false], ['fenix6spro', 240, false]];
 const LAYERS = ['_dial', '_cap', '_status', '_complications', '_hour', '_minute', '_seconds', '_aod'];
 const open = async (key, options = {}) => { const w = await createWatch(options); w.openSettings(); w.choose(key); w.preview(); return w; };
-/** Pixels that differ outside the arc on the left and the option name at the bottom. */
+/** Pixels that differ outside the arc on the left. */
 const changed = (a, b, size) => {
   const out = [], r = size / 2;
   for (let i = 0; i < size * size; i++) {
     const x = (i % size) - r, y = Math.floor(i / size) - r;
-    if ((y > r * 0.5 && y < r * 0.82 && Math.abs(x) < r * 0.9) || (x < -r * 0.55 && Math.hypot(x, y) > r * 0.9)) continue;
+    if (x < -r * 0.55 && Math.hypot(x, y) > r * 0.9) continue;
     if ([0, 1, 2].some((c) => a[i * 4 + c] !== b[i * 4 + c])) out.push(i);
   }
   return out;
@@ -46,7 +46,7 @@ test('no order of presses starts an animation that goes nowhere, which crashes t
     }
   }
 });
-test('a theme changes at once, while the arc and the name still move', async () => {
+test('a theme changes at once, while the arc still moves', async () => {
   for (const [device, size, amoled] of WATCHES) {
     const w = await open('Theme', { device, size, amoled }), before = copy(w); w.press('next');
     const during = [0, 0.05, 0.1].map((t) => { w.animateTo(t); w.frame(); return copy(w); }); w.animateTo(9); w.frame();
@@ -56,9 +56,9 @@ test('a theme changes at once, while the arc and the name still move', async () 
     assert.ok(!during[0].equals(after), 'the overlay is still moving');
   }
 });
-test('the arc and the name move on their own, then everything stops', async () => {
+test('the arc moves on its own, then everything stops', async () => {
   const w = await open('HandStyle'); w.press('next');
-  assert.deepStrictEqual(w.stats.animations.map((a) => a.property).sort(), ['mark', 'name', 'reveal']);
+  assert.deepStrictEqual(w.stats.animations.map((a) => a.property).sort(), ['mark', 'reveal']);
   assert.strictEqual(new Set(w.stats.animations.map((a) => a.object)).size, 2, 'the overlay is not part of the face');
   const marks = []; w.dc.drawArc = (x, y, r, d, from) => marks.push(+from);
   for (const t of [0, 0.05, 0.1, 9]) { w.animateTo(t); marks.length = 0; w.frame(); w.marks = [...(w.marks || []), marks[2]]; }
@@ -90,8 +90,8 @@ test('the arc leaves 3 seconds after the last press and comes back with the next
     const w = await open('HandStyle', { device, size, amoled }), arcs = () => { let n = 0; const d = w.dc.drawArc; w.dc.drawArc = function (...a) { n++; return d.apply(this, a); }; w.frame(); w.dc.drawArc = d; return n; };
     const r = Math.trunc(size / 2), edge = () => { const d = w.pixels(); return d[(r * size + Math.round(r * 0.05)) * 4 + 2]; };
     assert.strictEqual(arcs(), 3, 'there when the preview opens'); w.wait(2999); assert.strictEqual(arcs(), 3); const shown = edge();
-    w.wait(1).animateTo(0.1); assert.strictEqual(arcs(), 3, 'moving out'); const name = w.preview();
-    assert.strictEqual(arcs(), 0); assert.ok(name, 'the name stays'); assert.ok(shown > 250 && edge() < 250, `${device}: ${shown} ${edge()}`);
+    w.wait(1).animateTo(0.1); assert.strictEqual(arcs(), 3, 'moving out'); w.preview();
+    assert.strictEqual(arcs(), 0); assert.ok(shown > 250 && edge() < 250, `${device}: ${shown} ${edge()}`);
     w.press('next').preview(); assert.strictEqual(arcs(), 3, 'back with a press'); 
     w.wait(2000); w.press('previous').preview(); w.wait(2000); assert.strictEqual(arcs(), 3, 'a press starts the 3 seconds again');
     w.wait(1000).animateTo(0.1); w.press('next').preview(); assert.strictEqual(arcs(), 3, 'a press while it is leaving'); assert.strictEqual(w.stats.timers.length, 1);

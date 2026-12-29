@@ -108,6 +108,26 @@ test('MIP watch: partial updates give the same picture as a full redraw', async 
   w.delegate.onPowerBudgetExceeded({}); const before = Uint8ClampedArray.from(w.pixels()); w.set({ sec: 5 }).partial();
   assert.strictEqual(diff(before, w.pixels()), 0, 'partial updates must stop after the power budget is exceeded');
 });
+test('the seconds hand has the same whole width at every second, at least 3 pixels', async () => {
+  for (const [device, size, amoled] of [['epix2', 416, true], ['epix2pro51mm', 454, true], ['fenix7x', 280, false], ['fenix6spro', 240, false]]) {
+    const w = await createWatch({ device, size, amoled }), widths = new Set(), D = w.toybox.Graphics.Dc.prototype, line = D.drawLine;
+    D.drawLine = function (...p) { widths.add(this.pen); assert.ok(p.every((v) => Number.isInteger(+v))); return line.apply(this, p); };
+    for (let sec = 0; sec < 60; sec++) w.set({ sec }).draw();
+    assert.strictEqual(widths.size, 1, device); assert.ok([...widths][0] >= 3 && Number.isInteger([...widths][0]), `${device}: ${[...widths]}`);
+  }
+});
+test('MIP: every color option looks different on a 64-color screen', async () => {
+  const snap = (c) => [16, 8, 0].map((s) => Math.round(((c >> s) & 255) / 85)), far = (a, b) => snap(a).reduce((s, v, i) => s + Math.abs(v - snap(b)[i]), 0);
+  const w = await createWatch({ device: 'fenix7x', size: 280, amoled: false }), { Settings: S, Themes } = w.program.globals; w.draw(); const profile = w.view.engine()._profile;
+  for (const key of ['LumeColor', 'SecondsColor', 'DataColor']) {
+    const colors = S.VALUES[S.KEYS.indexOf(key)].filter((v) => v !== -1).map((v) => profile.ink(v));
+    colors.forEach((a, i) => colors.slice(i + 1).forEach((b) => assert.ok(far(a, b) > 0, `${key}: ${a.toString(16)} ${b.toString(16)}`)));
+  }
+  for (const Theme of [0, 1]) {
+    const seen = new Set([1, 2, 3, 4, 5].map((h) => { const t = Themes.load(Theme, h, true); return JSON.stringify([t.bodyRamp, t.edgeRamp, t.lume].flat().map(Number)); }));
+    assert.strictEqual(seen.size, 5);
+  }
+});
 test('older watches without alpha support still draw', async () => { shot(await createWatch({ alpha: false })); });
 test('artwork for the other screen sizes loads and draws', async () => {
   for (const [device, size] of [['epix2pro42mm', 390], ['epix2pro51mm', 454]]) shot(await createWatch({ device, size }));

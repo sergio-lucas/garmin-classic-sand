@@ -13,12 +13,13 @@ class Theme {
     // Hands
     var hourShape as Number = 0;
     var minuteShape as Number = 0;
-    var secondShape as Number = 0;
     var bodyRamp as Array<Number> = [] as Array<Number>;
     var edgeRamp as Array<Number> = [] as Array<Number>;
     var border as Number = 0;
     var lume as Number = 0;
     var seconds as Number = 0;
+    var secondLength as Float = 0.0;
+    var secondWidth as Float = 0.0;
     var secondTail as Float = 0.0;
     var weightRadius as Float = 0.0;
     var weightHole as Float = 0.0;

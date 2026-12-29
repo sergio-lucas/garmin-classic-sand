@@ -66,7 +66,7 @@ Dial theme, hour markers, hand style, luminous color, seconds hand on/off and co
 
 On the watch, the system's watch face menu opens the same list. Each row opens a full-screen preview drawn by the face's own code. UP/DOWN or a vertical swipe changes the option in place: only the part being set changes, the rest of the face stands still, and an arc on the left shows the position, drawn to match the one in Garmin's own watch face list. It is one screen on purpose, because the system's `ViewLoop` slides the whole face.
 
-A preview has two independent parts. `PreviewFrames` keeps the finished picture of the option and of the one before it; the new option appears from the center outward (0.25 s), and because both pictures are equal outside the part being set, only that part is seen to change. A theme changes the whole dial, so it switches at once. `PreviewOverlay` moves the arc's mark and the name; the mark is as long as one option's share of the arc, so it is long for two options and short for many. The arc leaves 3 seconds after the last press and comes back with the next one. The face is drawn once per option, not once per animation step. Options switch at once where there is no memory for the pictures or the watch is in low-power mode. Animations use `WatchUi.animate()` and exist only in the settings; the face and the Always-On Display never start one. START or a tap saves it, BACK leaves without saving.
+A preview has two independent parts. `PreviewFrames` keeps the finished picture of the option and of the one before it; the new option appears from the center outward (0.25 s), and because both pictures are equal outside the part being set, only that part is seen to change. A theme changes the whole dial, so it switches at once. `PreviewOverlay` moves the arc's mark; the option's name is not written over the face, it stands in the menu row. The mark is as long as one option's share of the arc, so it is long for two options and short for many. The arc leaves 3 seconds after the last press and comes back with the next one. The face is drawn once per option, not once per animation step. Options switch at once where there is no memory for the pictures or the watch is in low-power mode. Animations use `WatchUi.animate()` and exist only in the settings; the face and the Always-On Display never start one. START or a tap saves it, BACK leaves without saving.
 
 | Level | Used when | Tested |
 |---|---|---|
@@ -102,7 +102,7 @@ Each renderer is a layer. When a setting changes, `WatchFaceEngine.show()` rebui
 | `Geometry` | Polygon rotation and color helpers |
 | `DeviceProfile` | Screen size and abilities of the watch |
 | `Config`, `FaceConfig` (`source/config`) | Reads, validates and stores settings; one set of values for drawing |
-| `SettingsMenu`, `OptionPages`, `PreviewFrames`, `PreviewOverlay` (`source/settings`) | On-watch menu, previews, their pictures, the arc and name |
+| `SettingsMenu`, `OptionPages`, `PreviewFrames`, `PreviewOverlay` (`source/settings`) | On-watch menu, previews, their pictures and the arc |
 | `NativeEditor` (`source-editor`, empty version in `source-basic`) | Garmin's watch face editor |
 | `Theme` | The values a theme provides |
 
@@ -150,6 +150,8 @@ For another size, run `node tools/generate-dial.js 360`, which creates `resource
 After the images are generated and before compiling, `pngquant` reduces the AMOLED dials to 128 colors (one palette per theme and size, shared with the plate that covers the emblem) and `oxipng` compresses all pictures without loss. To keep more colors: `PNG_COLORS=256 ./build.sh assets`. MIP dials keep their exact panel colors. AMOLED dials are not dithered, neither here nor by `generate-dial.js`. Garmin's compiler encodes PNG files again, so only the smaller number of colors makes the app smaller; `oxipng` only makes the files in the project smaller.
 
 The minute hand and its shadow advance once per minute in every mode. MIP watches use a separate path with partial updates for the seconds hand. Sizes up to 280 pixels are generated in the 64 colors those screens can show: the same brushed dial as on AMOLED, with blue-noise dithering between the panel's colors (`noise()` in `tools/lib/raster.js`), and solid black or white numerals, emblem and data so they stay sharp.
+
+Soft tones look alike in 64 colors, so MIP watches draw some colors differently: `options.mipColors` in `base.json` lists the replacements for the hands, inserts and data, and `mip` in each of `handStyles` gives a dark and a light color for the hand's body and edge. The seconds hand is a line with a whole number of pixels, at least 3, so its width is the same at every angle.
 
 Watches before API 4.0.0, such as the fēnix 6 series, keep pictures in the app's own memory (96 KB on `fenix6spro`). Three things make the face fit there: hand shapes and color ramps are JSON resources instead of code, dials for screens up to 260 pixels have at most 16 colors, and there are no full-screen buffers. Without those, the seconds hand is hidden while the watch sleeps, and options in the settings switch without the transition.
 

@@ -50,11 +50,11 @@
     "second": { "lengthR": 0.89, "widthR": 0.0125, "tailR": 0.215, "weightR": 0.036, "weightHoleR": 0.015 }
   },
   "handStyles": {
-    "faceted_sword": { "label": "Faceted sword", "silhouette": "sword" },
-    "dark_sword": { "label": "Dark sword", "silhouette": "sword", "shade": "#1C1814", "edge": "#6A5F51" },
-    "champagne_dauphine": { "label": "Champagne dauphine", "silhouette": "dauphine", "shade": "#C49E68", "edge": "#FFF0D2" },
-    "ivory_pencil": { "label": "Ivory pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814" },
-    "graphite_pencil": { "label": "Graphite pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814", "lume": "#302920" }
+    "faceted_sword": { "label": "Faceted sword", "silhouette": "sword", "mip": { "body": ["#000000", "#555555"], "edge": ["#AAAAAA", "#FFFFFF"] } },
+    "dark_sword": { "label": "Dark sword", "silhouette": "sword", "shade": "#1C1814", "edge": "#6A5F51", "mip": { "body": ["#000000", "#000000"], "edge": ["#000000", "#000000"] } },
+    "champagne_dauphine": { "label": "Champagne dauphine", "silhouette": "dauphine", "shade": "#C49E68", "edge": "#FFF0D2", "mip": { "body": ["#AA5500", "#FFAA00"], "edge": ["#000000", "#AA5500"] } },
+    "ivory_pencil": { "label": "Ivory pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814", "mip": { "body": ["#AAAAAA", "#FFFFFF"], "edge": ["#000000", "#000000"] } },
+    "graphite_pencil": { "label": "Graphite pencil", "silhouette": "pencil", "shade": "#A89A84", "edge": "#1C1814", "lume": "#302920", "mip": { "body": ["#555555", "#AAAAAA"], "edge": ["#000000", "#000000"] } }
   },
   "silhouettes": {
     "sword": { "tailR": 0.052, "tail": 0.42, "neck": 0.50, "neckR": 0.05, "shoulder": 0.70, "lumeStart": 0.30 },
@@ -88,6 +88,11 @@
     "lumeColors": { "Theme default": null, "Ivory": "#FFF4DC", "Vintage cream": "#EFD9A0", "Mint green": "#CFF3D2", "Ice blue": "#CDEBFA" },
     "dataColors": { "Theme default": null, "Graphite": "#302920", "Ivory": "#FFF4DC", "Copper orange": "#B24115" },
     "aodColors": { "Theme default": null, "Champagne": "#B69B74", "Soft grey": "#9A9A9A", "Copper": "#B8683F", "Steel blue": "#7E9DB3" },
+    "mipColors": {
+      "#B24115": "#FF5500", "#A23C18": "#FF5500", "#C4161C": "#FF0000", "#E8894A": "#FFAA55", "#E08A4A": "#FFAA55",
+      "#D9B889": "#FFAA00", "#2F6E9E": "#0055FF", "#FFF4DC": "#FFFFFF",
+      "#EFD9A0": "#FFAA00", "#CFF3D2": "#00FF55", "#CDEBFA": "#00AAFF"
+    },
     "aodBrightness": { "Low": 50, "Medium": 75, "High": 100 }
   }
 }

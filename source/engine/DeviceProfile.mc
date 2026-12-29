@@ -45,9 +45,13 @@ class DeviceProfile {
         Paint.alphaSupported = !partialUpdates && (Graphics.Dc has :setFill) && (Graphics.Dc has :setStroke);
     }
 
-    //! On 64-color screens a very dark tint would turn maroon or navy, so use black, like the dial does.
+    //! The color to draw with. On 64-color screens soft tones get a clearer one, and a very dark tint,
+    //! which would turn maroon or navy, becomes black, like on the dial.
     function ink(color as Number) as Number {
-        return (partialUpdates && (color & 0xC0C0C0) == 0) ? 0x000000 : color;
+        if (!partialUpdates) {
+            return color;
+        }
+        return ((color & 0xC0C0C0) == 0) ? 0x000000 : Themes.mipColor(color);
     }
 
     function smooth(dc as Graphics.Dc) as Void {
