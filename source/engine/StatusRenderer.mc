@@ -46,7 +46,7 @@ class StatusRenderer {
     }
 
     function covers(point as Array<Number>) as Boolean {
-        return Shortcuts.near(point, _cx, _y, 0.35 * _radius, 0.16 * _radius);
+        return Shortcuts.near(point, _cx, _y, 0.40 * _radius, 0.16 * _radius);
     }
 
     function draw(dc as Graphics.Dc, minute as Number) as Void {

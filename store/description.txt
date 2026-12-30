@@ -17,6 +17,12 @@ USEFUL AT A GLANCE
 • Optional status row in place of the logo: battery level, plus Do Not Disturb and alarm icons that appear only while they are on
 • The battery icon fills and empties with the actual charge
 
+TOUCH AND HOLD SHORTCUTS
+• Date: opens your calendar
+• Battery or steps: opens the matching screen of the watch
+• Status row: opens the battery screen
+Hold your finger on the item for a moment; a short tap does nothing. Shortcuts need a touchscreen watch with Connect IQ 4.2 or later, for example epix (Gen 2), fēnix 7, 8, 9 and E, Forerunner 165, 265, 955, 965 and 970, or vívoactive 5. The screen that opens depends on your watch.
+
 ALWAYS-ON DISPLAY (AMOLED)
 • A minimal black version with hands and hour markers
 • Choice of color and brightness
@@ -28,6 +34,6 @@ On the phone: open Classic Sand in the Connect IQ app and go to its settings.
 
 GOOD TO KNOW
 • On watches with a 64-color MIP display the same dial is drawn with 64 colors, so it looks a little grainier than the AMOLED pictures shown here.
-• No special permissions are needed.
+• The face asks for one permission, access to complications. It is used only to open the calendar, battery and steps screens when you touch and hold them.
 
 Found a problem or have an idea? Please send a message through "Contact Developer" and mention your watch model.

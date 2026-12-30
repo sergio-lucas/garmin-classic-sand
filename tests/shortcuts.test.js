@@ -22,6 +22,7 @@ test('the lower display opens what it shows', async () => {
   assert.strictEqual(await hold(0, 0.312, { settings: { Complication: 2 } }), undefined);
 });
 test('the status row opens battery, the logo nothing', async () => {
+  for (const x of [-0.37, 0.37]) assert.strictEqual(await hold(x, -0.404, { settings: { UpperDisplay: 1 }, state: { dnd: true, alarms: 1, battery: 100 } }), BATTERY);
   assert.strictEqual(await hold(0, -0.404, { settings: { UpperDisplay: 1 } }), BATTERY);
   assert.strictEqual(await hold(0, -0.404, { settings: { UpperDisplay: 0 } }), undefined);
 });

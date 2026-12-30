@@ -4,5 +4,6 @@ First release.
 • Five hand styles and three hour marker styles
 • Date, battery and steps
 • Optional status row with battery, Do Not Disturb and alarm icons
+• Touch and hold the date, battery or steps to open the calendar, battery or steps screen (touchscreen watches with Connect IQ 4.2 or later)
 • Always-on display with adjustable color and brightness
 • Settings on the watch with live preview, and on the phone
