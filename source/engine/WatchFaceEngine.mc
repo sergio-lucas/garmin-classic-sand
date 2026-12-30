@@ -146,6 +146,16 @@ class WatchFaceEngine {
         return (complications == null) ? null : complications.infoBounds();
     }
 
+    //! What a touch at this point should open, one of Shortcuts, or null.
+    function shortcutAt(point as Array<Number>) as Number? {
+        var status = _status;
+        if (status != null && status.covers(point)) {
+            return Shortcuts.BATTERY;
+        }
+        var complications = _complications;
+        return (complications == null) ? null : complications.shortcutAt(point);
+    }
+
     function drawInfo(dc as Graphics.Dc) as Void {
         var complications = _complications;
         if (complications != null) {

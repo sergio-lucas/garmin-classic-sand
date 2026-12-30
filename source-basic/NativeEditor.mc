@@ -5,6 +5,10 @@ module NativeEditor {
     function start(state as Dictionary?) as Void {
     }
 
+    function editing() as Boolean {
+        return false;
+    }
+
     function covers(setting as Number) as Boolean {
         return false;
     }

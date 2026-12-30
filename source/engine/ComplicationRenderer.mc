@@ -27,6 +27,7 @@ class ComplicationRenderer {
     private var _infoX as Float;
     private var _infoY as Float;
     private var _cy as Float;
+    private var _radius as Float;
     private var _lineX as Number;
     private var _lineWidth as Number;
     private var _lineY as Number;
@@ -51,6 +52,7 @@ class ComplicationRenderer {
         _battery = new BatteryReadout(_icons, _infoFont, _iconGap);
         var radius = profile.radius;
         _cy = profile.cy;
+        _radius = radius;
         _dateX = profile.cx + theme.dateX * radius;
         _infoX = profile.cx;
         _infoY = profile.cy + theme.infoY * radius;
@@ -73,6 +75,17 @@ class ComplicationRenderer {
             dc.drawText(_dateX, _cy, _dateFont, _dateText, align);
         }
         drawInfo(dc, minute);
+    }
+
+    //! The date opens the calendar, the lower display its own screen.
+    function shortcutAt(point as Array<Number>) as Number? {
+        if (_theme.showDate && Shortcuts.near(point, _dateX, _cy, 0.25 * _radius, 0.22 * _radius)) {
+            return Shortcuts.CALENDAR;
+        }
+        if (_mode == INFO_HIDDEN || !Shortcuts.near(point, _infoX, _infoY, 0.35 * _radius, 0.16 * _radius)) {
+            return null;
+        }
+        return (_mode == INFO_STEPS) ? Shortcuts.STEPS : Shortcuts.BATTERY;
     }
 
     //! Left, top, width and height of the lower display.

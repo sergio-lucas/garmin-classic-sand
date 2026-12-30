@@ -18,6 +18,7 @@ class StatusRenderer {
     private var _cx as Float;
     private var _y as Float;
     private var _gap as Number;
+    private var _radius as Float;
     private var _color as Number;
     private var _lineColor as Number;
     private var _doNotDisturb as Boolean = false;
@@ -29,6 +30,7 @@ class StatusRenderer {
         _plate = WatchUi.loadResource(theme.plate as ResourceId) as Graphics.BitmapType;
         _icons = profile.icons;
         _cx = profile.cx;
+        _radius = profile.radius;
         _y = profile.cy + theme.statusY * profile.radius;
         _plateX = (profile.width - _plate.getWidth()) / 2;
         _plateY = (_y + 0.5).toNumber() - _plate.getHeight() / 2;
@@ -41,6 +43,10 @@ class StatusRenderer {
     //! Read the system values again on the next draw.
     function invalidate() as Void {
         _minute = -1;
+    }
+
+    function covers(point as Array<Number>) as Boolean {
+        return Shortcuts.near(point, _cx, _y, 0.35 * _radius, 0.16 * _radius);
     }
 
     function draw(dc as Graphics.Dc, minute as Number) as Void {

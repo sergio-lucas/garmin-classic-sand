@@ -158,6 +158,12 @@ test('editor: edit mode reads the given configuration and follows live changes',
   w.delegate.onWatchFaceConfigEdited({ configId: other, type: 0, committed: false });
   assert.ok(same(face(w), face(await createWatch())));
 });
+test('editor: touch and hold opens nothing while editing', async () => {
+  for (const [launched, expected] of [[true, undefined], [false, 12]]) {
+    const w = await createWatch({ editor: editorConfig(battery), start: { launchedFromWatchFaceSettingsEditor: launched, configId: null } }); w.draw();
+    assert.strictEqual(w.delegate.onPress({ getCoordinates: () => [350, 208] }), !launched); assert.strictEqual(w.stats.opened, expected);
+  }
+});
 test('editor: a touch on the lower display selects its slot, elsewhere it does not', async () => {
   const w = await createWatch({ editor: editorConfig(battery), start: { launchedFromWatchFaceSettingsEditor: true, configId: null } }); w.draw();
   const [x, y, width, height] = w.view.engine().infoBounds(), tap = (a, b) => w.delegate.onTap({ getCoordinates: () => [a, b] });

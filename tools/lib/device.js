@@ -130,9 +130,10 @@ function userInterface(views, stats, empty) {
  * state: { hour, min, sec, day, battery, steps, dnd, alarms }. amoled: false simulates a MIP watch.
  * editor: build with source-editor and give the watch
  * Garmin's watch face editor; pass its active configuration, or null for "none yet".
+ * shortcuts: false for a watch before API 4.2.0, 'refused' for one that cannot open the screen.
  * freeMemory: a watch before API 4.0.0, where pictures share the app's memory and this much is left.
  */
-async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false, noBuffers = false, freeMemory = null } = {}) {
+async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false, noBuffers = false, freeMemory = null, shortcuts = true } = {}) {
   const { rez, properties } = await loadResources(device);
   const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, dnd: false, alarms: 0, ...state };
   const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [], animations: [], timers: [], lowPower: false };
@@ -179,9 +180,12 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
   };
   if (freeMemory !== null) delete toybox.Graphics.createBufferedBitmap;
   const configs = { active: editor || null };
+  class ComplicationId { constructor(type) { this.type = type; } getType() { return this.type; } }
+  if (shortcuts || editor !== undefined) toybox.Complications = {
+    Id: ComplicationId, COMPLICATION_TYPE_BATTERY: 1, COMPLICATION_TYPE_STEPS: 2, COMPLICATION_TYPE_CALENDAR_EVENTS: 12,
+    exitTo: (id) => { if (shortcuts === 'refused') throw mcError('InvalidValueException'); stats.opened = id.getType(); return null; },
+  };
   if (editor !== undefined) {
-    class ComplicationId { constructor(type) { this.type = type; } getType() { return this.type; } }
-    toybox.Complications = { Id: ComplicationId, COMPLICATION_TYPE_BATTERY: 1, COMPLICATION_TYPE_STEPS: 2 };
     toybox.Application.WatchFaceConfig = {
       Id: class {}, Settings: Object, Color: Object, ComplicationRef: Object,
       getSettings: (id) => configs[id === null ? 'active' : id.name] || null,

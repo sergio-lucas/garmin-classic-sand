@@ -61,4 +61,13 @@ class ClassicSandDelegate extends WatchUi.WatchFaceDelegate {
     function onPowerBudgetExceeded(powerInfo as WatchUi.WatchFacePowerInfo) as Void {
         _view.onPowerBudgetExceeded();
     }
+
+    //! Touch and hold: open the calendar, battery or steps screen of the watch.
+    function onPress(clickEvent as WatchUi.ClickEvent) as Boolean {
+        if (NativeEditor.editing()) {
+            return false;
+        }
+        var target = _view.engine().shortcutAt(clickEvent.getCoordinates());
+        return target != null && Shortcuts.open(target);
+    }
 }

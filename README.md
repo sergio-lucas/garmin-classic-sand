@@ -60,6 +60,10 @@ Any pixel that is not pure black counts as lit, including soft edges.
 
 Two phases swap every minute. Markers move sideways by more than their width. Each hand shows its right half, then its left half. The straight edge runs parallel to the true hand angle, so the time stays exact.
 
+## Shortcuts
+
+Touch and hold (a watch face does not receive short taps) opens the watch's own screen: the date opens the calendar, the lower display opens battery or steps, whichever it shows, and the status row opens battery. This needs a touch screen, API 4.2.0 and the `ComplicationSubscriber` permission; other watches ignore it. The touch areas are in `shortcutAt()` and `covers()` of the renderers, the screens in `Shortcuts`.
+
 ## Settings
 
 Dial theme, hour markers, hand style, luminous color, seconds hand on/off and color, logo or status row above the center, battery/steps/hidden below it, data color, always-on color and brightness, and restore defaults. Changes made on the phone apply immediately through `onSettingsChanged()`.
