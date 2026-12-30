@@ -31,6 +31,7 @@ You need:
 ./build.sh run        # compile and open in the simulator
 ./build.sh            # regenerate assets and previews, test, compile
 ./build.sh package    # .iq file for the Connect IQ Store
+./build.sh beta       # the same for a beta upload, with its own app id (BETA_ID in build.sh)
 ```
 
 The first build creates `developer_key.der`. Keep it: Garmin only accepts app updates signed with the same key. To use a key you already have, set `DEVELOPER_KEY=/path/to/key.der`.

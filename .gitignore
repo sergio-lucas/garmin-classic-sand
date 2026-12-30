@@ -8,6 +8,7 @@ npm-debug.log*
 /mir/
 /internal-mir/
 /external-mir/
+/beta.jungle
 *.prg
 *.prg.debug.xml
 *.iq

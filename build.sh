@@ -7,6 +7,8 @@ DEVICE="${DEVICE:-epix2}"
 KEY="${DEVELOPER_KEY:-developer_key.der}"
 TYPECHECK="${TYPECHECK:-1}"
 NAME=ClassicSand
+# The beta is a separate app in the store, so it needs its own id. The production id is in manifest.xml.
+BETA_ID=578e74d1-a4b1-4acf-9c4b-5ed9a2bd77e8
 
 if [ "$(uname)" = Darwin ]; then CIQ="$HOME/Library/Application Support/Garmin/ConnectIQ"; else CIQ="$HOME/.Garmin/ConnectIQ"; fi
 
@@ -37,6 +39,22 @@ compile() {
   "$SDK/bin/monkeyc" -f monkey.jungle -d "$DEVICE" -y "$KEY" -l "$TYPECHECK" -w "$@" \
     || die "Compilation failed. If only type checks fail, try: TYPECHECK=0 ./build.sh compile"
 }
+# package <output> <jungle file>: a signed .iq with every watch in the manifest
+package() {
+  find_sdk; make_key; mkdir -p bin
+  "$SDK/bin/monkeyc" -f "$2" -y "$KEY" -e -r -l "$TYPECHECK" -o "$1" || die "Packaging failed"
+}
+# The production manifest and jungle with the beta id, made again for every build so that they always match.
+# A second jungle cannot replace the manifest, and paths in a jungle are relative to it, so the copy is next
+# to monkey.jungle until the build ends.
+beta_files() {
+  mkdir -p bin
+  sed -E "s/(<iq:application id=\")[^\"]*/\1$BETA_ID/" manifest.xml > bin/manifest-beta.xml
+  grep -q "<iq:application id=\"$BETA_ID\"" bin/manifest-beta.xml || die "Could not set the beta id in bin/manifest-beta.xml"
+  trap 'rm -f beta.jungle' EXIT
+  sed -E 's#^project\.manifest *=.*#project.manifest = bin/manifest-beta.xml#' monkey.jungle > beta.jungle
+  grep -q '^project.manifest = bin/manifest-beta.xml$' beta.jungle || die "Could not set the manifest in beta.jungle"
+}
 
 case "${1:-all}" in
   assets)  deps; image_tools; npm run generate ;;
@@ -44,7 +62,8 @@ case "${1:-all}" in
   test)    deps; npm test ;;
   compile) compile -o "bin/$NAME.prg"; echo "Compiled bin/$NAME.prg for $DEVICE" ;;
   release) compile -r -o "bin/$NAME.prg"; echo "Compiled release build bin/$NAME.prg for $DEVICE" ;;
-  package) find_sdk; make_key; mkdir -p bin; "$SDK/bin/monkeyc" -f monkey.jungle -y "$KEY" -e -r -l "$TYPECHECK" -o "bin/$NAME.iq"; echo "Store package: bin/$NAME.iq" ;;
+  package) package "bin/$NAME.iq" monkey.jungle; echo "Store package: bin/$NAME.iq" ;;
+  beta)    beta_files; package "bin/$NAME-beta.iq" beta.jungle; echo "Beta package: bin/$NAME-beta.iq (app id $BETA_ID)" ;;
   run)
     compile -o "bin/$NAME.prg"
     "$SDK/bin/connectiq" >/dev/null 2>&1 &
@@ -57,6 +76,7 @@ case "${1:-all}" in
 ./build.sh run        Compile and open in the Connect IQ simulator
 ./build.sh release    Optimized build without debug information
 ./build.sh package    .iq file for the Connect IQ Store
+./build.sh beta       .iq file for a beta upload, with its own app id
 ./build.sh assets | preview | test
 
 Variables: DEVICE=epix2  DEVELOPER_KEY=path  CONNECTIQ_SDK=path  TYPECHECK=0..3
