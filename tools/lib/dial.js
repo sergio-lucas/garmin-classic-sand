@@ -15,13 +15,15 @@ const lightVector = (deg) => [
   -Math.cos((deg * Math.PI) / 180),
 ];
 
-/** Fine rays from the center over broad soft reflections, a flat minute track and a thin polished rim. */
-function paintBrushed(ctx, t, W) {
+/**
+ * Brushed metal: fine rays from the center over broad soft reflections, with a pool of light, up to minuteTrack.outerR.
+ * It has no markers or rings, so other faces can use it. Needs dial, lighting.direction and build.seed of a theme.
+ */
+function paintMetal(ctx, t, W) {
   const R = W / 2,
     q = W / 416,
     d = t.dial,
     mt = d.minuteTrack,
-    cr = d.chapterRing,
     seed = t.build.seed;
   const base = parse(d.base),
     hi = parse(d.highlight),
@@ -59,18 +61,6 @@ function paintBrushed(ctx, t, W) {
       px[o + 2] = c[2];
     }
   ctx.putImageData(img, 0, 0);
-  const circle = (r, style, width) => {
-    ctx.beginPath();
-    ctx.arc(R, R, r * R, 0, TAU);
-    if (width) {
-      ctx.lineWidth = width * R;
-      ctx.strokeStyle = style;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = style;
-      ctx.fill();
-    }
-  };
   // Pool of light toward the light source, darker at the edge
   const glow = ctx.createRadialGradient(
     R + light[0] * 0.24 * R,
@@ -83,7 +73,33 @@ function paintBrushed(ctx, t, W) {
   glow.addColorStop(0, css(hi, 0.19));
   glow.addColorStop(0.72, css(lo, 0));
   glow.addColorStop(1, css(lo, d.vignette * 0.75));
-  circle(mt.innerR, glow);
+  ctx.beginPath();
+  ctx.arc(R, R, mt.innerR * R, 0, TAU);
+  ctx.fillStyle = glow;
+  ctx.fill();
+}
+
+/** Brushed metal with a flat minute track and a thin polished rim. */
+function paintBrushed(ctx, t, W) {
+  const R = W / 2,
+    d = t.dial,
+    mt = d.minuteTrack,
+    cr = d.chapterRing,
+    lo = parse(d.shadow),
+    light = lightVector(t.lighting.direction);
+  paintMetal(ctx, t, W);
+  const circle = (r, style, width) => {
+    ctx.beginPath();
+    ctx.arc(R, R, r * R, 0, TAU);
+    if (width) {
+      ctx.lineWidth = width * R;
+      ctx.strokeStyle = style;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = style;
+      ctx.fill();
+    }
+  };
   circle(
     (mt.innerR + mt.outerR) / 2,
     css(mix(lo, [0, 0, 0], 0.6), mt.depth * 1.9),
@@ -645,4 +661,4 @@ function renderCap(t, size, { mip = false } = {}) {
     mip ? { palette: "mip64", dither: false, hardAlpha: true } : {},
   );
 }
-module.exports = { renderDials, renderPlate, renderCap, lightVector };
+module.exports = { renderDials, renderPlate, renderCap, lightVector, paintMetal, panelColors };

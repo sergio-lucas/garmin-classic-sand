@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const ASSETS = path.join(__dirname, '..', '..', 'assets');
+const { FACE_DIR } = require('./paths');
+const ASSETS = path.join(FACE_DIR, 'assets');
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function merge(parent, child) {

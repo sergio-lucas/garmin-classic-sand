@@ -1,0 +1,8 @@
+{
+  "folders": [
+    { "name": "flux", "path": "faces/flux" },
+    { "name": "classic-sand", "path": "faces/classic-sand" },
+    { "name": "engine", "path": "engine" },
+    { "name": "tools", "path": "tools" }
+  ]
+}

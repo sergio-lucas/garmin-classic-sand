@@ -1,0 +1,39 @@
+FLUX is a bold analog watch face with bright numerals around a brushed metal dial, and up to three round widgets with progress rings.
+
+THREE WIDGETS, YOUR CHOICE
+The left, right and bottom widgets can each show:
+• Calories
+• Steps
+• Heart rate
+• Battery
+• Floors climbed
+• Intensity minutes (this week)
+Or turn a widget off: its disc disappears and the bare metal dial shows. With all three off you get a clean analog face.
+
+YOUR COLORS
+Set the color of the text, the progress rings and the hands separately. Choose from nine: neon green, cyan, blue, violet, pink, red, orange, yellow and white.
+
+WHAT THE RINGS SHOW
+• Steps, floors and intensity minutes: progress towards the goals set on your watch
+• Battery: the charge in percent
+• Heart rate: the current value on a scale from 40 to 190, updated every second while the screen is awake
+• Calories: all calories of the day, including those burned at rest. Garmin has no goal for these, so the ring is full at 2500 kcal
+
+TOUCH AND HOLD SHORTCUTS
+Hold your finger on a widget for a moment to open the matching screen of the watch. A short tap does nothing. Shortcuts need a watch with a touchscreen, and the screen that opens depends on your watch.
+
+ALWAYS-ON DISPLAY (AMOLED)
+• A minimal black version with hands and hour markers in your colors
+• The picture shifts every minute to help protect the screen from burn-in
+
+HOW TO CHANGE THE SETTINGS
+On the watch: open the watch face menu and customize FLUX. You see each option on the dial before you save it.
+On the phone: open FLUX in the Connect IQ app and go to its settings.
+
+GOOD TO KNOW
+• FLUX has no seconds hand and no date.
+• On watches with a 64-color MIP display the same dial is drawn with 64 colors, so it looks a little grainier and some colors differ from the AMOLED pictures shown here.
+• A widget shows dashes when the watch has no value for it, for example floors on a watch without a barometer.
+• The face asks for one permission, access to complications. It is used only to open the watch's screens when you touch and hold a widget.
+
+Found a problem or have an idea? Please send a message through "Contact Developer" and mention your watch model.

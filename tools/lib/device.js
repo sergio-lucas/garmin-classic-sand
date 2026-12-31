@@ -5,7 +5,7 @@ const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { load, walk, Flt, fail } = require('./monkeyc');
 
-const ROOT = path.join(__dirname, '..', '..');
+const { ROOT, FACE_DIR } = require('./paths');
 const LANG = ['Object', 'Number', 'Float', 'Double', 'Boolean', 'String', 'Array', 'Exception'];
 const mcError = (msg) => Object.assign(new Error(msg), { mcException: true });
 const f = (v) => new Flt(v);
@@ -15,19 +15,22 @@ function readXml(file, tag) {
   for (let m; (m = re.exec(text));) out.push({ ...Object.fromEntries([...m[1].matchAll(/([\w:]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])), text: m[2] });
   return out;
 }
-/** Resource folders for a device, read from monkey.jungle the way the Garmin build does. */
+/** A value of the face's monkey.jungle, also from a commented example line, or null. */
+function jungle(key) {
+  const lines = fs.readFileSync(path.join(FACE_DIR, 'monkey.jungle'), 'utf8').split('\n').map((l) => /^(#\s*)?([\w.-]+)\s*=\s*(.+)$/.exec(l)).filter(Boolean);
+  const line = lines.find((m) => m[2] === key); return line ? line[3].trim().replace(/\$\(engine\)/, () => jungle('engine')) : null;
+}
+/** Resource folders for a device, relative to the face, read from monkey.jungle the way the Garmin build does. */
 function resourceDirs(device) {
-  const lines = fs.readFileSync(path.join(ROOT, 'monkey.jungle'), 'utf8').split('\n').map((l) => /^(#\s*)?([\w.]+)\s*=\s*(.+)$/.exec(l)).filter(Boolean);
-  const value = (k) => { const l = lines.find((m) => m[2] === k); return l ? l[3].trim() : null; };
-  const base = value('base.resourcePath').split(';'), own = value(`${device}.resourcePath`) || '';
+  const value = jungle, base = value('base.resourcePath').split(';'), own = value(`${device}.resourcePath`) || '';
   return [...base, ...own.split(';').filter((p) => p && !p.startsWith('$'))];
 }
 
 async function loadResources(device) {
   const rez = { Drawables: {}, Fonts: {}, Strings: {}, JsonData: {} }, properties = {};
-  for (const dir of resourceDirs(device)) for (const file of walkXml(path.join(ROOT, dir))) {
+  for (const dir of resourceDirs(device)) for (const file of walkXml(path.join(FACE_DIR, dir))) {
     const here = path.dirname(file);
-    for (const b of readXml(file, 'bitmap')) rez.Drawables[b.id] = { kind: 'bitmap', id: b.id, image: await loadImage(path.join(here, b.filename)) };
+    for (const b of readXml(file, 'bitmap')) rez.Drawables[b.id] = { kind: 'bitmap', id: b.id, palette: b.automaticPalette !== 'false', image: await loadImage(path.join(here, b.filename)) };
     for (const s of readXml(file, 'string')) rez.Strings[s.id] = { kind: 'string', text: s.text };
     for (const j of readXml(file, 'jsonData')) rez.JsonData[j.id] = { kind: 'json', text: j.text };
     for (const p of readXml(file, 'property')) properties[p.id] = p.type === 'boolean' ? p.text === 'true' : Number(p.text);
@@ -48,7 +51,7 @@ async function loadFont(file) {
   return { kind: 'font', page: c, chars, lineHeight: +rows.find((r) => r.kind === 'common').lineHeight };
 }
 
-class Bitmap { constructor(r) { this.image = r.image; } getWidth() { return this.image.width; } getHeight() { return this.image.height; } }
+class Bitmap { constructor(r) { this.image = r.image; this.palette = r.palette; } getWidth() { return this.image.width; } getHeight() { return this.image.height; } }
 
 /** alpha: device has setFill/setStroke. setColorResets: treat setColor as clearing them (Garmin's docs do not say). */
 function makeDcClass({ alpha, setColorResets, stats }) {
@@ -65,20 +68,30 @@ function makeDcClass({ alpha, setColorResets, stats }) {
     css(v) { if (v === -1) return 'rgba(0,0,0,0)'; /* COLOR_TRANSPARENT, also what opaque white is as a Number */ const n = v === null ? (0xff000000 | this.fg) : v; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${(n >>> 24) / 255})`; }
     clear() { this.paint((c) => { c.fillStyle = this.css(0xff000000 | this.bg); c.fillRect(0, 0, this.canvas.width, this.canvas.height); }); }
     fillPolygon(p) {
+      this.filled = true;
       if (!Array.isArray(p) || p.length > 64 || p.length < 3) fail(`fillPolygon: ${p && p.length} points (limit 64)`);
       this.paint((c) => { c.beginPath(); p.forEach((q, i) => { if (q.length !== 2 || Number.isNaN(+q[0]) || Number.isNaN(+q[1])) fail('fillPolygon: bad point'); if (i) c.lineTo(+q[0], +q[1]); else c.moveTo(+q[0], +q[1]); }); c.closePath(); c.fillStyle = this.css(this.fill); c.fill(); });
     }
-    fillRoundedRectangle(x, y, w, h, r) { this.paint((c) => { c.beginPath(); c.roundRect(+x, +y, +w, +h, +r); c.fillStyle = this.css(this.fill); c.fill(); }); }
+    fillRoundedRectangle(x, y, w, h, r) { this.filled = true; this.paint((c) => { c.beginPath(); c.roundRect(+x, +y, +w, +h, +r); c.fillStyle = this.css(this.fill); c.fill(); }); }
     getFontHeight(font) { return font.lineHeight; }
     getTextWidthInPixels(text, font) { if (font.kind === 'font') return [...text].reduce((s, ch) => s + (font.chars.get(ch) || fail(`"${ch}" is not in the font`)).xadvance, 0); this.ctx.font = `${font.px}px sans-serif`; return Math.ceil(this.ctx.measureText(text).width); }
     fillRectangle(x, y, w, h) { this.filled = true; this.paint((c) => { c.fillStyle = this.css(this.fill); c.fillRect(+x, +y, +w, +h); }); }
+    fillCircle(x, y, r) { this.filled = true; this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, 0, Math.PI * 2); c.fillStyle = this.css(this.fill); c.fill(); }); }
     drawCircle(x, y, r) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, 0, Math.PI * 2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawLine(x1, y1, x2, y2) { this.paint((c) => { c.beginPath(); c.moveTo(+x1, +y1); c.lineTo(+x2, +y2); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawArc(x, y, r, direction, from, to) { this.paint((c) => { c.beginPath(); c.arc(+x, +y, +r, -Math.trunc(+from) * Math.PI / 180, -Math.trunc(+to) * Math.PI / 180, direction === 0); c.lineWidth = this.pen; c.strokeStyle = this.css(this.stroke); c.stroke(); }); }
     drawBitmap(x, y, b) { if (!b || !b.image) fail('drawBitmap: not a bitmap'); this.paint((c) => c.drawImage(b.image, +x, +y)); }
+    drawBitmap2(x, y, b, o) {
+      if (!b || !b.image) fail('drawBitmap2: not a bitmap');
+      const t = createCanvas(b.image.width, b.image.height), tc = t.getContext('2d'); tc.drawImage(b.image, 0, 0);
+      if (o && o[':tintColor'] !== undefined || o && o.tintColor !== undefined) { const v = o[':tintColor'] ?? o.tintColor, d = tc.getImageData(0, 0, t.width, t.height); for (let i = 0; i < d.data.length; i += 4) for (let j = 0; j < 3; j++) d.data[i + j] = d.data[i + j] * ((v >> (16 - 8 * j)) & 255) / 255; tc.putImageData(d, 0, 0); }
+      const m = o && (o[':transform'] ?? o.transform);
+      if (m && b.palette) fail('drawBitmap2: Source must not use a color palette'); // Garmin's simulator throws this
+      this.paint((c) => { c.translate(+x, +y); if (m) { const [a, b2, e, d, f2, g] = m.m; c.transform(a, d, b2, f2, e, g); } c.drawImage(t, 0, 0); });
+    }
     drawText(x, y, font, text, just) {
       // Garmin's simulator (epix 2) showed solid blocks for text drawn this way, so do not allow it
-      if (this.filled) fail('drawText straight after fillRectangle: set the color again first');
+      if (this.filled) fail('drawText straight after a fill: set the color again first');
       if (font && font.kind === 'system') { if (typeof text !== 'string') fail('drawText: text is not a String'); stats.texts.push(text); this.paint((c) => { c.font = `${font.px}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = this.css(null); c.fillText(text, +x, +y); }); return; }
       if (!font || font.kind !== 'font') fail('drawText: not a font'); if (typeof text !== 'string') fail('drawText: text is not a String');
       const g = [...text].map((ch) => font.chars.get(ch) || fail(`drawText: "${ch}" is not in the font`));
@@ -135,7 +148,7 @@ function userInterface(views, stats, empty) {
  */
 async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha = true, setColorResets = false, state = {}, settings = {}, editor, start = null, settingsOnly = false, noBuffers = false, freeMemory = null, shortcuts = true } = {}) {
   const { rez, properties } = await loadResources(device);
-  const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, dnd: false, alarms: 0, ...state };
+  const st = { hour: 10, min: 9, sec: 33, day: 27, battery: 82, steps: 7432, stepGoal: 10000, calories: 1480, heart: 72, floors: 6, floorsGoal: 10, minutes: 95, minutesGoal: 150, dnd: false, alarms: 0, ...state };
   const stats = { calls: 0, clipArea: 0, loads: 0, updatesRequested: 0, sensorReads: 0, texts: [], animations: [], timers: [], lowPower: false };
   const store = { ...properties };
   for (const [k, v] of Object.entries(settings)) { if (!(k in store)) fail(`unknown setting ${k}`); store[k] = v; }
@@ -161,6 +174,12 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     },
     Graphics: {
       Dc, FONT_TINY: { kind: 'system', px: size / 11, lineHeight: Math.round(size / 9) }, FONT_XTINY: { kind: 'system', px: size / 13, lineHeight: Math.round(size / 11) }, COLOR_TRANSPARENT: -1, TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_LEFT: 2, TEXT_JUSTIFY_VCENTER: 4, ARC_COUNTER_CLOCKWISE: 0, ARC_CLOCKWISE: 1, BufferedBitmap,
+      FILTER_MODE_POINT: 0, FILTER_MODE_BILINEAR: 1,
+      AffineTransform: class {
+        initialize() { this.m = [1, 0, 0, 0, 1, 0]; return null; }
+        setToRotation(a) { const s = Math.sin(+a), c = Math.cos(+a); this.m = [c, -s, 0, s, c, 0]; return null; }
+        translate(x, y) { const [a, b, e, c, d, g] = this.m; this.m = [a, b, a * x + b * y + e, c, d, c * x + d * y + g]; return null; }
+      },
       createBufferedBitmap: (o) => (noBuffers ? (() => { throw mcError('graphics pool is full'); })() : { get: () => new BufferedBitmap(o) }),
     },
     Timer: {
@@ -175,14 +194,15 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
       getDeviceSettings: () => ({ requiresBurnInProtection: amoled, doNotDisturb: st.dnd, alarmCount: st.alarms }),
       getSystemStats: () => { stats.sensorReads++; return { battery: f(st.battery), freeMemory }; },
     },
-    ActivityMonitor: { getInfo: () => { stats.sensorReads++; return { steps: st.steps }; } },
+    ActivityMonitor: { getInfo: () => { stats.sensorReads++; return { steps: st.steps, stepGoal: st.stepGoal, calories: st.calories, floorsClimbed: st.floors, floorsClimbedGoal: st.floorsGoal, activeMinutesWeek: st.minutes === null ? null : { total: st.minutes }, activeMinutesWeekGoal: st.minutesGoal }; } },
+    Activity: { getActivityInfo: () => { stats.sensorReads++; return { currentHeartRate: st.heart }; } },
     Time: { now: () => ({}), FORMAT_SHORT: 0, Gregorian: { info: () => ({ day: st.day }) } },
   };
   if (freeMemory !== null) delete toybox.Graphics.createBufferedBitmap;
   const configs = { active: editor || null };
   class ComplicationId { constructor(type) { this.type = type; } getType() { return this.type; } }
   if (shortcuts || editor !== undefined) toybox.Complications = {
-    Id: ComplicationId, COMPLICATION_TYPE_BATTERY: 1, COMPLICATION_TYPE_STEPS: 2, COMPLICATION_TYPE_CALENDAR_EVENTS: 12,
+    Id: ComplicationId, COMPLICATION_TYPE_BATTERY: 1, COMPLICATION_TYPE_STEPS: 2, COMPLICATION_TYPE_CALENDAR_EVENTS: 12, COMPLICATION_TYPE_CALORIES: 5, COMPLICATION_TYPE_HEART_RATE: 6, COMPLICATION_TYPE_FLOORS_CLIMBED: 7, COMPLICATION_TYPE_INTENSITY_MINUTES: 8,
     exitTo: (id) => { if (shortcuts === 'refused') throw mcError('InvalidValueException'); stats.opened = id.getType(); return null; },
   };
   if (editor !== undefined) {
@@ -192,9 +212,13 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
       setSettings: (id, s) => { if (configs.refuse) throw mcError('InvalidValueException'); configs[id === null ? 'active' : id.name] = s; return null; },
     };
   }
-  const files = [...walk(path.join(ROOT, 'source')), ...walk(path.join(ROOT, editor === undefined ? 'source-basic' : 'source-editor'))];
-  const program = load(ROOT, toybox, rez, files);
-  const app = new program.globals.ClassicSandApp();
+  // The same folders as Garmin's build. With the editor, the face's module replaces the engine's empty one.
+  const dirs = jungle('base.sourcePath').split(';').map((d) => (editor !== undefined && d.endsWith('/source-basic') ? 'source-editor' : d));
+  const files = dirs.flatMap((d) => (d.endsWith('.mc') ? [path.join(FACE_DIR, d)] : walk(path.join(FACE_DIR, d))));
+  const [, entry] = /entry="(\w+)"/.exec(fs.readFileSync(path.join(FACE_DIR, 'manifest.xml'), 'utf8'));
+  const exclude = (jungle(`round-${size}x${size}.excludeAnnotations`) || jungle('base.excludeAnnotations') || '').split(';');
+  const program = load(ROOT, toybox, rez, files, exclude);
+  const app = new program.globals[entry]();
   app.onStart(start);
   const [view, delegate] = settingsOnly ? [] : app.getInitialView();
   const canvas = createCanvas(size, size), dc = new Dc(canvas);
@@ -233,4 +257,4 @@ async function createWatch({ device = 'epix2', size = 416, amoled = true, alpha 
     pixels() { return dc.ctx.getImageData(0, 0, size, size).data; },
   };
 }
-module.exports = { createWatch, resourceDirs, readXml, ROOT };
+module.exports = { createWatch, resourceDirs, readXml, ROOT, FACE_DIR };

@@ -8,7 +8,13 @@ npm-debug.log*
 /mir/
 /internal-mir/
 /external-mir/
-/beta.jungle
+# The same, when a face is built from VS Code
+/faces/*/bin/
+/faces/*/gen/
+/faces/*/mir/
+/faces/*/internal-mir/
+/faces/*/external-mir/
+/faces/*/beta.jungle
 *.prg
 *.prg.debug.xml
 *.iq

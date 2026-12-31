@@ -1,0 +1,7 @@
+First release.
+
+• Up to three widgets: calories, steps, heart rate, battery, floors climbed or intensity minutes
+• Nine colors, set separately for the text, the progress rings and the hands
+• Touch and hold a widget to open the matching screen (touchscreen watches)
+• Always-on display in your colors
+• Settings on the watch with live preview, and on the phone

@@ -100,8 +100,8 @@ const KNOWN = {
   Numeric: numeric, Boolean: (v) => typeof v === 'boolean', String: (v) => typeof v === 'string', Null: (v) => v === null,
   Array: Array.isArray, Object: (v) => v !== null, Void: () => true, Dictionary: (v) => v !== null && typeof v === 'object',
 };
-const ALIASES = { ResourceId: 'object', FontType: 'object', BitmapType: 'object', BufferedBitmap: 'object', ClockTime: 'object', Dc: 'object', WatchFacePowerInfo: 'object', Point2D: 'array' };
-for (const n of ['MenuItem', 'SlideType', 'ClickEvent', 'Drawable', 'ComplicationDrawableRef', 'ComplicationRef', 'Settings', 'Color', 'Id', 'WatchFaceConfigType', 'Views', 'Delegates']) ALIASES[n] = 'object';
+const ALIASES = { ResourceId: 'object', FontType: 'object', BitmapType: 'object', AffineTransform: 'object', BufferedBitmap: 'object', ClockTime: 'object', Dc: 'object', WatchFacePowerInfo: 'object', Point2D: 'array' };
+for (const n of ['MenuItem', 'SlideType', 'ClickEvent', 'Drawable', 'ComplicationDrawableRef', 'ComplicationRef', 'Settings', 'Color', 'Id', 'WatchFaceConfigType', 'Type', 'Views', 'Delegates']) ALIASES[n] = 'object';
 
 /** exclude: annotations to leave out, like excludeAnnotations in monkey.jungle. */
 function load(root, toybox, rez, files, exclude = []) {
@@ -279,9 +279,17 @@ function load(root, toybox, rez, files, exclude = []) {
   const fnWrap = (n) => ({ type: 'FunctionDeclaration', id: { name: '$init' }, params: [], body: { type: 'BlockStatement', body: [{ type: 'ReturnStatement', argument: n }] } });
 
   // Classes first (they are only referenced), then modules, whose constants run at once.
-  for (const { file, ast } of asts) {
+  // A base class can be in a later file than its subclass.
+  const ordered = [], queue = asts.flatMap(({ file, ast }) => ast.body.filter((x) => x.type === 'ClassDeclaration').map((n) => ({ file, ast, n })));
+  const place = (c) => {
+    if (ordered.includes(c)) return;
+    const base = queue.find((x) => x.n.id.name === superName(c.n)); if (base) place(base);
+    ordered.push(c);
+  };
+  queue.forEach(place);
+  for (const { file, ast, n } of ordered) {
     const imports = importsOf(ast);
-    for (const n of ast.body.filter((x) => x.type === 'ClassDeclaration')) {
+    {
       const sup = superName(n), Base = sup ? () => (classes[sup] ? globals[sup] : run(compile(file, fnWrap(n.superClass), null, null, imports))()) : () => Object;
       const base = Base();
       Object.defineProperty(n, 'toyboxBase', { value: base, enumerable: false }); // inherited Toybox members

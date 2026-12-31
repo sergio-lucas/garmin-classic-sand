@@ -1,9 +1,11 @@
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
-const FONT_DIR = path.join(__dirname, '..', '..', 'assets', 'fonts');
-GlobalFonts.registerFromPath(path.join(FONT_DIR, 'Montserrat-700.ttf'), 'CS700');
-GlobalFonts.registerFromPath(path.join(FONT_DIR, 'Montserrat-600.ttf'), 'CS600');
+const { FACE_DIR } = require('./paths');
+const FONT_DIR = path.join(FACE_DIR, 'assets', 'fonts');
+// The number at the end of a font's file name is its weight.
+for (const file of fs.readdirSync(FONT_DIR)) { const m = /-(\d+)\.ttf$/.exec(file); if (m) GlobalFonts.registerFromPath(path.join(FONT_DIR, file), `CS${m[1]}`); }
 const font = (weight, px) => `${px}px CS${weight}`;
 
 const TO_LIN = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });

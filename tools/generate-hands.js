@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { listThemes, ASSETS } = require('./lib/theme');
+const { FACE_DIR } = require('./lib/paths');
 const { createRegistry } = require('./lib/shapes');
 const { HAND_LAYER_NAMES } = require('./lib/geometry');
 
@@ -49,7 +50,7 @@ ${KINDS.flatMap(([name, , , list, print]) => r[list].map((v, i) => `    <jsonDat
   };
 }
 if (require.main === module) for (const [file, text] of Object.entries(generate())) {
-  const out = path.join(__dirname, '..', file);
+  const out = path.join(FACE_DIR, file);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text);
   console.log('wrote', file);
 }

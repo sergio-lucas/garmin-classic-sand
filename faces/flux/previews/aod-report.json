@@ -1,0 +1,21 @@
+{
+  "note": "Measured in the Node preview runtime, not on a watch. Lit means any pixel that is not pure black.",
+  "results": {
+    "sand, sword hands": {
+      "minutesTested": 720,
+      "worstMinute": "4:10",
+      "maxLitPixels": 2205,
+      "maxCoverageOfPanel": 0.012741540310650888,
+      "maxCoverageOfRoundDisplay": 0.01622303298435786,
+      "meanCoverageOfRoundDisplay": 0.015914687040604395,
+      "maxRelativeLuminance": 0.006357046224184974,
+      "longestRunMinutes": 3,
+      "pixelsByLongestRun": {
+        "1": 25373,
+        "2": 5705,
+        "3": 4081
+      },
+      "highestShareOfTimeLit": 0.5
+    }
+  }
+}

@@ -2,10 +2,10 @@
 // Renders previews/ by running the project's Monkey C source (see tools/lib/monkeyc.js) on a canvas.
 const fs = require('fs');
 const path = require('path');
-const { createWatch, ROOT } = require('./lib/device');
+const { createWatch, FACE_DIR } = require('./lib/device');
 const { createCanvas, font } = require('./lib/raster');
 
-const OUT = path.join(ROOT, 'previews');
+const OUT = path.join(FACE_DIR, 'previews');
 const SHOTS = [
   { file: 'active-100933.png' },
   { file: 'aod-1009.png', sleep: true, state: { sec: 0 } },

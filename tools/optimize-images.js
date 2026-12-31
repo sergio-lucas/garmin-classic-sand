@@ -9,7 +9,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { fromCanvas } = require('./lib/png');
 const { isMip } = require('./generate-dial');
 
-const ROOT = path.join(__dirname, '..');
+const { FACE_DIR } = require('./lib/paths');
 /** With 64 colors the Atlantic dial shows grey patches; 128 looks the same as the original. */
 const COLORS = Number(process.env.PNG_COLORS || 128);
 
@@ -45,8 +45,8 @@ async function main() {
   if (!Number.isInteger(COLORS) || COLORS < 2 || COLORS > 256) throw new Error('PNG_COLORS must be a whole number from 2 to 256');
   // Fonts are left alone: the font compiler needs their 8-bit greyscale format.
   const images = [], groups = new Map();
-  for (const dir of fs.readdirSync(ROOT).filter((d) => /^resources(-\d+)?$/.test(d))) {
-    const folder = path.join(ROOT, dir, 'drawables'), size = Number(dir.split('-')[1]);
+  for (const dir of fs.readdirSync(FACE_DIR).filter((d) => /^resources(-\d+)?$/.test(d))) {
+    const folder = path.join(FACE_DIR, dir, 'drawables'), size = Number(dir.split('-')[1]);
     for (const name of fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith('.png')) : []) {
       const file = path.join(folder, name), theme = /^(?:dial|plate)_([^_.]+)/.exec(name);
       images.push(file);
